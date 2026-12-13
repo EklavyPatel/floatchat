@@ -25,11 +25,10 @@ jobs:
           python -m alembic upgrade head
       - id: refresh
         env:
-          CATALOG_URL: ${{ secrets.CATALOG_URL }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          ARGO_EMAIL: ${{ secrets.ARGO_EMAIL }}
+          ARGO_PASSWORD: ${{ secrets.ARGO_PASSWORD }}
         run: python -m pipelines.argo.cloud sync
       - if: steps.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         env:

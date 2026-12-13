@@ -10,33 +10,27 @@ The gateway, playback and scheduled workflow are on GitHub main. Render automati
 
 The current Vercel production deploy was uploaded directly. In SFIC, connect the existing floatchat-ocean project to EklavyPatel/floatchat after granting the Vercel GitHub app repository access. Set Root Directory to apps/web, framework Other, output directory . and leave the build command empty. Render tracks main. Use the existing [Render service](https://dashboard.render.com/web/srv-dcf8fc2vcj2c73cd6sqg) to avoid creating duplicates. The blueprint supports a fresh installation. If its hostname changes, update the fixed URLs in both bridge.js and vercel.json.
 
-## Optional daily Argo imports
+## Connect an existing Supabase project
 
-Leave ARGO_ENABLED unset for the bundled demo. Review each provider's limits before activating cloud storage. Use a dedicated private bucket and a Supabase project. Keep credentials out of git and browser files.
+The bundled demo runs without credentials. To enable daily imports use a dedicated [Supabase project](https://supabase.com/dashboard) with the Data API and email authentication enabled. Cloudflare and administrator keys are unnecessary. No changes are needed on Vercel.
 
-1. In [Supabase](https://supabase.com/dashboard), create a free project and open SQL Editor. Run [catalog.sql](../deploy/catalog.sql) once. Keep the floatchat schema private. Under Connect choose Session pooler (port 5432). On Ubuntu, install the client with `sudo apt install postgresql-client` if needed. To assign passwords privately, connect with the PostgreSQL client using the pooler host and project reference from that dialog. Enter the project database password when prompted. Run the two password commands inside psql and save distinct randomly generated passwords in a password manager.
+1. Open Storage and create a **private** bucket named `floatchat-argo`. If it already exists, check that it is private. Check for existing broad storage policies that might grant access to other users.
+2. Under Authentication → Users, add two dedicated users with distinct email addresses you control and random passwords. Confirm both users. Save their UUIDs, emails and passwords separately. These are service logins for the importer and web build. Keep your personal dashboard login private.
+3. In SQL Editor run [catalog.sql](../deploy/catalog.sql) once after replacing **every** `READER_UUID` and `WRITER_UUID` with the appropriate user ID. This version creates public.floatchat_archive with row-level security and private Storage policies. The previous private floatchat.catalog table, if present, is left untouched. The new archive starts empty.
+4. Under project settings find the Project Reference ID and API Keys → Publishable key. Configure the following values. Save all four Render settings together and rebuild.
 
-   ```sh
-   psql "host=POOLER_HOST port=5432 user=postgres.PROJECT_REF dbname=postgres sslmode=require" -W
-   ```
+| Name | [Render environment](https://dashboard.render.com/web/srv-dcf8fc2vcj2c73cd6sqg) | [GitHub Actions secrets](https://github.com/EklavyPatel/floatchat/settings/secrets/actions) |
+|---|---|---|
+| `SUPABASE_PROJECT_REF` | 20-character project reference | Same |
+| `SUPABASE_PUBLISHABLE_KEY` | Key starting with sb_publishable_ | Same |
+| `ARGO_EMAIL` | Reader email | Writer email |
+| `ARGO_PASSWORD` | Reader password | Writer password |
+| `RENDER_DEPLOY_HOOK` | Copy from Settings → Deploy → Deploy Hook | Paste the private hook URL |
 
-   ```text
-   \password floatchat_reader
-   \password floatchat_writer
-   \q
-   ```
+5. Verify [Render readiness](https://floatchat-ocean.onrender.com/health/ready). A null manifest loads the bundled archive. Set the [repository Actions variable](https://github.com/EklavyPatel/floatchat/settings/variables/actions) `ARGO_ENABLED` to `true`. Open [Refresh Argo archive](https://github.com/EklavyPatel/floatchat/actions/workflows/argo.yml) and run it manually on main. Check workflow logs, Storage objects, the Render build and the website’s Data sources. A manual run retries the deployment hook even if the manifest has not changed.
 
-   Substitute the actual host and reference below. Percent-encode special characters in each password. Use these URLs only in the matching secret fields.
+Scheduled runs start at 03:37 UTC (09:07 IST). The runner retains previous observations and selects the latest indexed core profile per region per year since 2021. Coverage is sparse. It checks source files and verifies uploads before advancing the PostgreSQL catalog. Render rebuilds its local SQLite query database from the catalog, original archive and new NetCDF files. No session database leaves the service.
 
-   | Destination | CATALOG_URL template |
-   |---|---|
-   | Render | `postgresql://floatchat_reader.PROJECT_REF:READER_PASSWORD@POOLER_HOST:5432/postgres?sslmode=require` |
-   | GitHub Actions | `postgresql://floatchat_writer.PROJECT_REF:WRITER_PASSWORD@POOLER_HOST:5432/postgres?sslmode=require` |
+Monitor storage and egress. The 400-file, 250 MB active source and 4,000-profile checks do not limit older objects. Back up the catalog and referenced objects. Disable ARGO_ENABLED to pause imports. To return to bundled data, remove SUPABASE_PROJECT_REF on Render and rebuild. Configured builds fail on corrupt remote data.
 
-
-2. In [Cloudflare](https://dash.cloudflare.com/) open R2 Object Storage and create a private Standard bucket named floatchat-argo. Review subscription terms and [usage charges](https://developers.cloudflare.com/r2/pricing/) before activating. Under R2 API Tokens, create two credentials scoped to that bucket. Choose Object Read only for Render and Object Read & Write for GitHub. Save each Access Key ID and Secret Access Key privately. Use the Cloudflare account ID for R2_ACCOUNT_ID and floatchat-argo for R2_BUCKET. In Render set CATALOG_URL for the reader plus R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY for read access. Do this after pushing the cloud build. Leave DATABASE_URL and READ_DATABASE_URL unset. With an empty catalog the service boots from the original archive.
-3. In [GitHub Actions secrets](https://github.com/EklavyPatel/floatchat/settings/secrets/actions) set the same five names using the writer and read/write credentials, and RENDER_DEPLOY_HOOK using the existing service's private deploy hook. Copy the hook from Render Settings → Deploy → Deploy Hook. Set the [repository Actions variable](https://github.com/EklavyPatel/floatchat/settings/variables/actions) ARGO_ENABLED to true. Run Refresh Argo archive manually on main and inspect the workflow, Render build and Data sources in the UI. Scheduled runs start at 03:37 UTC. A manual run also retries the hook after a failed deployment.
-4. The runner selects the newest indexed core profile per region per year since 2021, retaining previous observations. Coverage is sparse. It checks QC, profile retention, sample values and source checksums before publication. R2 stores new NetCDF objects by SHA-256. Supabase holds the active manifest. Render rebuilds a local query database from that manifest and the bundled files. No session database leaves the service.
-5. Monitor provider usage including old object versions. The 400-file, 250 MB active source and 4,000-profile checks do not limit total historic R2 usage. Back up the catalog before manual changes and keep referenced objects. Disable ARGO_ENABLED to pause. To revert to the bundled snapshot, remove CATALOG_URL on Render and redeploy. A corrupt remote source stops a configured build.
-
-Run `make test` and `node tests/bridge.test.cjs` before releases. The cloud tests use simulated object storage and catalog writes. Live provider access and a successful workflow run are required to claim current GDAC coverage.
+Run `make test` and `node tests/bridge.test.cjs` before releases. The Supabase tests simulate HTTP responses. A live workflow and verified deployment are required before claiming current GDAC coverage.

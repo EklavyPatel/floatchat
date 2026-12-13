@@ -2,7 +2,7 @@
 set -eu
 python -m pip install -r requirements.cloud.txt
 python -m alembic upgrade head
-if test -n "${CATALOG_URL:-}"; then
+if test -n "${SUPABASE_PROJECT_REF:-}"; then
   python -m pip install -r deploy/storage.txt
   python -m pipelines.argo.cloud restore
 else

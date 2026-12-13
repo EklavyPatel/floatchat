@@ -1,4 +1,3 @@
-import io
 from unittest.mock import Mock
 
 import pytest
@@ -19,22 +18,55 @@ def test_cloud_round_trip(tmp_path, monkeypatch):
     cached.parent.mkdir(parents=True)
     cached.write_bytes(path.read_bytes())
     current = p.ingest([(cached, source)], root=tmp_path, strict=True)
-    storage, catalog = Mock(), Mock()
-    storage.put_object.side_effect = OSError()
+    storage = Mock()
+    storage.upload.side_effect = OSError()
     with pytest.raises(OSError):
-        cloud.publish(tmp_path, current, None, storage, "bucket", catalog)
-    catalog.execute.assert_not_called()
-    storage.put_object.side_effect = None
-    cloud.publish(tmp_path, current, None, storage, "bucket", catalog)
-    catalog.commit.assert_called_once()
-    uploaded = storage.put_object.call_args.kwargs
+        cloud.publish(tmp_path, current, None, storage)
+    storage.activate.assert_not_called()
+    storage.upload.side_effect = None
+    cloud.publish(tmp_path, current, None, storage)
+    storage.activate.assert_called_once_with(current)
+    key, uploaded = storage.upload.call_args.args
     database("reader")
-    storage.get_object.return_value = {"Body": io.BytesIO(uploaded["Body"])}
-    assert cloud.restore(tmp_path/"reader", current, storage, "bucket")["revision"] == current["revision"]
-    assert storage.get_object.call_args.kwargs["Key"] == uploaded["Key"]
-    storage.get_object.return_value = {"Body": io.BytesIO(bytes(source["bytes"]))}
+    storage.download.return_value = uploaded
+    assert cloud.restore(tmp_path/"reader", current, storage)["revision"] == current["revision"]
+    assert storage.download.call_args.args[0] == key
+    storage.download.return_value = bytes(source["bytes"])
     with pytest.raises(ValueError, match="checksum"):
-        cloud.restore(tmp_path/"broken", current, storage, "bucket")
+        cloud.restore(tmp_path/"broken", current, storage)
     current["sources"][0]["path"] = "dac/../../bad.nc"
     with pytest.raises(ValueError, match="profile path"):
-        cloud.restore(tmp_path, current, storage, "bucket")
+        cloud.restore(tmp_path, current, storage)
+
+
+def test_supabase_private_storage_and_catalog():
+    import httpx
+    from pipelines.argo.supabase import Archive
+
+    key = 'argo/' + 'a'*64 + '.nc'
+    def respond(request):
+        path = request.url.path
+        if path == '/auth/v1/token':
+            assert request.url.params['grant_type'] == 'password'
+            return httpx.Response(200, json={'access_token': 'session'})
+        assert request.headers['Authorization'] == 'Bearer session'
+        if path == '/rest/v1/floatchat_archive':
+            if request.method == 'PATCH':
+                return httpx.Response(200, json=[{'id': 1, 'manifest': {'revision': 'test'}}])
+            return httpx.Response(200, json=[{'manifest': None}])
+        if path == '/storage/v1/object/floatchat-argo/' + key:
+            assert request.method == 'POST'
+            return httpx.Response(409)
+        assert path == '/storage/v1/object/authenticated/floatchat-argo/' + key
+        return httpx.Response(200, content=b'abc')
+
+    with httpx.Client(base_url='https://example.org', transport=httpx.MockTransport(respond)) as client:
+        archive = Archive(client)
+        archive.login('reader@example.org', 'test')
+        assert archive.active() is None
+        archive.upload(key, b'abc')
+        with pytest.raises(ValueError, match='differs'):
+            archive.upload(key, b'xyz')
+        with pytest.raises(ValueError, match='exceeds'):
+            archive.download(key, 2)
+        archive.activate({'revision': 'test'})
