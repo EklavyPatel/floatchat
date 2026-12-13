@@ -18,8 +18,24 @@ class Archive:
         client = httpx.Client(base_url=f"https://{ref}.supabase.co",
                               headers={"apikey": key}, timeout=60)
         archive = cls(client)
-        archive.login(os.environ["ARGO_EMAIL"], os.environ["ARGO_PASSWORD"])
+        if os.getenv("GITHUB_ACTIONS") == "true":
+            archive.workflow_login()
+        else:
+            archive.login(os.environ["ARGO_EMAIL"], os.environ["ARGO_PASSWORD"])
         return archive
+
+    def workflow_login(self):
+        from urllib.parse import urlencode
+        audience = str(self.client.base_url).rstrip("/") + "/functions/v1/floatchat-session"
+        endpoint = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+        query = urlencode({"audience": audience})
+        response = httpx.get(endpoint + ("&" if "?" in endpoint else "?") + query,
+                             headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
+                             timeout=30)
+        identity = response.raise_for_status().json()["value"]
+        login = self.client.post(audience, headers={"Authorization": "Bearer " + identity})
+        token = login.raise_for_status().json()["access_token"]
+        self.client.headers["Authorization"] = "Bearer " + token
 
     def login(self, email, password):
         response = self.client.post("/auth/v1/token?grant_type=password",

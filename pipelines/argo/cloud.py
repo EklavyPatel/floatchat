@@ -81,8 +81,9 @@ def main():
             subprocess.run([sys.executable, "-m", "pipelines.argo.pipeline", "verify"], check=True)
             if not previous or previous["revision"] != current["revision"]:
                 publish(root, current, previous, storage)
+            if "GITHUB_OUTPUT" in os.environ:
                 with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-                    print("changed=true", file=output)
+                    print("revision=" + current["revision"], file=output)
     finally:
         storage.client.close()
 

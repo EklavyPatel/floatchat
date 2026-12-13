@@ -1,18 +1,25 @@
 name: Refresh Argo archive
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/argo.yml]
   schedule:
     - cron: '37 3 * * *'
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: argo-publication
   cancel-in-progress: false
 jobs:
   sync:
-    if: vars.ARGO_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.ARGO_ENABLED != 'false'
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      revision: ${{ steps.refresh.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,12 +32,28 @@ jobs:
           python -m alembic upgrade head
       - id: refresh
         env:
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          ARGO_EMAIL: ${{ secrets.ARGO_EMAIL }}
-          ARGO_PASSWORD: ${{ secrets.ARGO_PASSWORD }}
+          SUPABASE_PROJECT_REF: 'dtiaoacqztqzasdwsbjz'
+          # Public Data API identifier. Uploads require a verified GitHub OIDC session.
+          SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_oPqkeA7FUZxxdXvwleBuWA_MmKHYRvO'
         run: python -m pipelines.argo.cloud sync
-      - if: steps.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+  release:
+    needs: sync
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Notify Render of a verified revision
         env:
-          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-        run: curl --fail --silent --show-error --max-time 30 --request POST "$DEPLOY_HOOK" --output /dev/null
+          REVISION: ${{ needs.sync.outputs.revision }}
+        run: |
+          [[ "$REVISION" =~ ^argo-[0-9a-f]{12}$ ]] || exit 1
+          echo "$REVISION" > deploy/argo-revision.txt
+          git add deploy/argo-revision.txt
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Serve verified Argo snapshot $REVISION"
+          git push origin HEAD:main
