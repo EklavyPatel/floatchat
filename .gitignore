@@ -1,0 +1,10 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
+data/*
+!data/argo-sample/
+!data/argo-sample/**
+tests/artifacts/
+.playwright-mcp/

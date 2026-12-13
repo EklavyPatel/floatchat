@@ -1,0 +1,173 @@
+{
+  "revision": "argo-4ad69e5d0574",
+  "fixture": false,
+  "published": "2026-12-12T09:53:12+00:00",
+  "method": "floatchat-1",
+  "bounds": [
+    35,
+    -40,
+    125,
+    31
+  ],
+  "selection": "Bounded GDAC files or explicit local directory",
+  "dates": [
+    "2005-08-28T06:28:07.000000Z",
+    "2020-08-05T13:52:00.000000Z"
+  ],
+  "profiles": 295,
+  "floats": 5,
+  "variables": {
+    "TEMP": 295,
+    "PSAL": 294,
+    "PRES": 295
+  },
+  "arabian_months": [
+    "2019-02",
+    "2019-03",
+    "2019-04",
+    "2019-05",
+    "2019-06",
+    "2019-07",
+    "2019-08",
+    "2019-09",
+    "2019-10",
+    "2019-11",
+    "2019-12",
+    "2020-01",
+    "2020-02",
+    "2020-03",
+    "2020-04",
+    "2020-05",
+    "2020-06",
+    "2020-07"
+  ],
+  "argo_source": true,
+  "measurements": 111516,
+  "sources": [
+    {
+      "path": "dac/coriolis/1900857/1900857_prof.nc",
+      "url": "https://data-argo.ifremer.fr/dac/coriolis/1900857/1900857_prof.nc",
+      "bytes": 1497548,
+      "sha256": "2afe334c747f6671d7740f34a58323ff3080ed9e7df2f227cfb7a524972bdc6b",
+      "archive": "https://github.com/euroargodev/argopy-data/blob/master/ftp/dac/coriolis/1900857/1900857_prof.nc",
+      "git_blob": "04994fe51b74436918b9348cb3aa69fe4316e33a",
+      "update": "20190423090612",
+      "included_profiles": 9
+    },
+    {
+      "path": "dac/csio/2902696/2902696_prof.nc",
+      "url": "https://data-argo.ifremer.fr/dac/csio/2902696/2902696_prof.nc",
+      "bytes": 414752,
+      "sha256": "3bcb072da4c1553f76effe6ca1c6e47cb220c8c548e1d7bd9a80463cebb567c7",
+      "archive": "https://github.com/euroargodev/argopy-data/blob/master/ftp/dac/csio/2902696/2902696_prof.nc",
+      "git_blob": "213582d5be8a6f7f926f743fab830817e3c36cdb",
+      "update": "20210108100915",
+      "included_profiles": 51
+    },
+    {
+      "path": "dac/csiro/5900865/5900865_prof.nc",
+      "url": "https://data-argo.ifremer.fr/dac/csiro/5900865/5900865_prof.nc",
+      "bytes": 494736,
+      "sha256": "0630404265ce8e254f2fe54217bcd588ce2216823a4d120da36cfd07e2906e82",
+      "archive": "https://github.com/euroargodev/argopy-data/blob/master/ftp/dac/csiro/5900865/5900865_prof.nc",
+      "git_blob": "58d6caeef4aa7dcaf2f35e03046aa1a053c1d19f",
+      "update": "20190405044205",
+      "included_profiles": 80
+    },
+    {
+      "path": "dac/incois/2902269/2902269_prof.nc",
+      "url": "https://data-argo.ifremer.fr/dac/incois/2902269/2902269_prof.nc",
+      "bytes": 1010116,
+      "sha256": "89d582ab61a73eb3379d39b214c8085259323215637dcb297a780b2dc28bd98c",
+      "archive": "https://github.com/euroargodev/argopy-data/blob/master/ftp/dac/incois/2902269/2902269_prof.nc",
+      "git_blob": "2cedbcbbcbe70a1917a9e66589c2f9d8755a15f2",
+      "update": "20210301150501",
+      "included_profiles": 57
+    },
+    {
+      "path": "dac/nmdis/2901623/2901623_prof.nc",
+      "url": "https://data-argo.ifremer.fr/dac/nmdis/2901623/2901623_prof.nc",
+      "bytes": 689348,
+      "sha256": "ca86281abc1e9f129cb01fa4454354c0b72174b186027f20de2606b3d11653f5",
+      "archive": "https://github.com/euroargodev/argopy-data/blob/master/ftp/dac/nmdis/2901623/2901623_prof.nc",
+      "git_blob": "6758e88139e44ee8adbe042e626c4b00703f7f61",
+      "update": "20181207035616",
+      "included_profiles": 98
+    }
+  ],
+  "verification": [
+    {
+      "file": "dac/csiro/5900865/5900865_prof.nc",
+      "profile": "58aa0f40cb405b0e0db847a3",
+      "i": 0,
+      "j": 0,
+      "field": "TEMP_ADJUSTED",
+      "value": 26.506000518798828,
+      "qc": "1",
+      "pressure_field": "PRES_ADJUSTED",
+      "pressure": 9.5,
+      "depth": 9.446172839354768
+    },
+    {
+      "file": "dac/csiro/5900865/5900865_prof.nc",
+      "profile": "58aa0f40cb405b0e0db847a3",
+      "i": 0,
+      "j": 0,
+      "field": "PSAL_ADJUSTED",
+      "value": 34.12900161743164,
+      "qc": "1",
+      "pressure_field": "PRES_ADJUSTED",
+      "pressure": 9.5,
+      "depth": 9.446172839354768
+    },
+    {
+      "file": "dac/csiro/5900865/5900865_prof.nc",
+      "profile": "58aa0f40cb405b0e0db847a3",
+      "i": 0,
+      "j": 1,
+      "field": "TEMP_ADJUSTED",
+      "value": 26.336000442504883,
+      "qc": "1",
+      "pressure_field": "PRES_ADJUSTED",
+      "pressure": 19.600000381469727,
+      "depth": 19.488468529836393
+    },
+    {
+      "file": "dac/csiro/5900865/5900865_prof.nc",
+      "profile": "1c8410cb9e24ba561f9c60f4",
+      "i": 1,
+      "j": 0,
+      "field": "TEMP_ADJUSTED",
+      "value": 25.062999725341797,
+      "qc": "1",
+      "pressure_field": "PRES_ADJUSTED",
+      "pressure": 9.5,
+      "depth": 9.446303700372926
+    },
+    {
+      "file": "dac/csiro/5900865/5900865_prof.nc",
+      "profile": "1c8410cb9e24ba561f9c60f4",
+      "i": 1,
+      "j": 0,
+      "field": "PSAL_ADJUSTED",
+      "value": 34.36800003051758,
+      "qc": "1",
+      "pressure_field": "PRES_ADJUSTED",
+      "pressure": 9.5,
+      "depth": 9.446303700372926
+    },
+    {
+      "file": "dac/csiro/5900865/5900865_prof.nc",
+      "profile": "1c8410cb9e24ba561f9c60f4",
+      "i": 1,
+      "j": 1,
+      "field": "TEMP_ADJUSTED",
+      "value": 24.190000534057617,
+      "qc": "1",
+      "pressure_field": "PRES_ADJUSTED",
+      "pressure": 20.5,
+      "depth": 20.383584629305865
+    }
+  ],
+  "failed": []
+}

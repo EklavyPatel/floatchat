@@ -1,0 +1,142 @@
+"""Scheduled, bounded core Argo imports. Run separately from the read-only API."""
+import argparse
+import csv
+from datetime import datetime, timezone
+import fcntl
+import gzip
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import time
+
+from packages.ocean.contracts import REGIONS
+from . import pipeline as p
+
+INDEX = "ar_index_global_prof.txt.gz"
+RESERVE = 1_000_000_000
+INTERVAL = 24 * 3600
+
+
+def select_core(index, base, since, cutoff):
+    """Choose the latest indexed core profile per region and calendar year."""
+    picks = {}
+    with gzip.open(index, "rt", encoding="ascii", errors="replace") as stream:
+        for row in csv.DictReader(line for line in stream if not line.startswith("#")):
+            stamp = row.get("date") or ""
+            if len(stamp) != 14 or not stamp.isdigit() or stamp < str(since) or stamp > cutoff:
+                continue
+            try:
+                x, y = float(row["longitude"]), float(row["latitude"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            path = row.get("file") or ""
+            if not p.INDEX_PATH.fullmatch(path) or Path(path).name[0] not in "DR":
+                continue
+            for region, (w, s, e, n) in REGIONS.items():
+                if w <= x <= e and s <= y <= n:
+                    key = (region, stamp[:4])
+                    if key not in picks or (stamp, path) > (picks[key]["time"], picks[key]["path"][4:]):
+                        relative = "dac/" + path
+                        picks[key] = dict(path=relative, url=f"{base}/{relative}", time=stamp,
+                                          update=row.get("date_update") or stamp, region=region)
+                    break
+    return [picks[key] for key in sorted(picks)]
+
+
+def preserved(root, active):
+    files = {}
+    for source in active["sources"]:
+        rel = source["path"]
+        path = (p.ARCHIVE / rel.removeprefix("dac/") if source.get("archive")
+                else root / "cache" / p.cache_key(source) / Path(rel).name)
+        if not path.is_file() or p.digest(path) != source["sha256"]:
+            raise ValueError("Active source unavailable locally. Restore the source cache before syncing.")
+        files[rel] = (path, source)
+    return files
+
+
+def update(root, since):
+    if shutil.disk_usage(root).free < RESERVE + p.MAX_INDEX + 100_000_000:
+        raise ValueError("Low disk space. Free at least 1.4 GB before syncing.")
+    active = p.bootstrap_demo(root)
+    files = preserved(root, active)
+    errors = []
+    cutoff = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    if not 1997 <= since <= int(cutoff[:4]):
+        raise ValueError("Choose a start year between 1997 and the present.")
+    index = root / "sync-index.gz"
+    for base, index_root in p.MIRRORS:
+        try:
+            p.download(f"{index_root}/{INDEX}", index, p.MAX_INDEX)
+            selection = select_core(index, base, since, cutoff)
+            if not selection:
+                raise ValueError("Empty regional selection")
+            changes = [s for s in selection if s["path"] not in files or
+                       files[s["path"]][1].get("index_update", "") < s["update"]]
+            if not changes:
+                return active
+            new = p.fetch(root, changes)
+            break
+        except (OSError, EOFError, ValueError, RuntimeError, csv.Error) as exc:
+            errors.append(str(exc))
+        finally:
+            index.unlink(missing_ok=True)
+    else:
+        raise RuntimeError("GDAC sync unavailable. " + " | ".join(errors))
+    for path, source in new:
+        files[source["path"]] = (path, source)
+    if len(files) > 400 or shutil.disk_usage(root).free < RESERVE + active["measurements"] * 1400:
+        raise ValueError("Archive capacity reached. Increase storage or review archive limits.")
+    return p.ingest(list(files.values()), root=root, strict=True, parent=active,
+                    selection=f"Retained history plus newest indexed core file per year and region since {since} "
+                              "(Arabian Sea, Bay of Bengal, equatorial Indian Ocean)")
+
+
+def run(root, since, scheduled=False):
+    root.mkdir(parents=True, exist_ok=True)
+    status = root / "sync-status.json"
+    with (root / "sync.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        previous = json.loads(status.read_text()) if status.exists() else {}
+        if (scheduled and previous.get("since") == since and previous.get("state") == "ok"
+                and p.bootstrap_demo(root)["revision"] == previous.get("revision")):
+            elapsed = time.time() - datetime.fromisoformat(previous["checked"]).timestamp()
+            if 0 <= elapsed < INTERVAL:
+                return INTERVAL - elapsed
+        info = dict(state="checking", started=p.now(), since=since, last_success=previous.get("last_success"))
+        p.write_json(status, info)
+        try:
+            result = update(root, since)
+        except Exception as error:
+            p.write_json(status, dict(info, state="failed", checked=p.now(), reason=type(error).__name__))
+            raise
+        checked = p.now()
+        p.write_json(status, dict(info, state="ok", checked=checked, last_success=checked,
+                                  revision=result["revision"]))
+        print("GDAC checked", checked, result["revision"], flush=True)
+        return INTERVAL
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--since", type=int, default=2021)
+    parser.add_argument("--watch", action="store_true")
+    args = parser.parse_args()
+    root = Path(os.getenv("DATA_DIR", "data"))
+    while True:
+        try:
+            delay = run(root, args.since, args.watch)
+        except Exception as exc:
+            print(f"Sync failed. Keeping the previous archive. {exc}", file=sys.stderr, flush=True)
+            if not args.watch:
+                return 1
+            delay = INTERVAL if isinstance(exc,ValueError) else 3600
+        if not args.watch:
+            return 0
+        time.sleep(delay)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

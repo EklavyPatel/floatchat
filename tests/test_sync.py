@@ -1,0 +1,61 @@
+import gzip
+import json
+import shutil
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import select
+
+from db import store
+from pipelines.argo import pipeline as p, sync
+
+
+def test_yearly_picks_include_other_months_and_reject_future(tmp_path):
+    index = tmp_path / "core.gz"
+    rows = "file,date,latitude,longitude,date_update\n"
+    for i,(stamp,lon) in enumerate([("202106",64),("202112",64),("202112",89),("202112",30),("202202",64)]):
+        rows += f"aoml/2900000/profiles/R2900000_00{i}.nc,{stamp}01120000,15,{lon},20230101000000\n"
+    index.write_bytes(gzip.compress(rows.encode()))
+    result = sync.select_core(index,"https://example.org",2021,"20220101000000")
+    assert [r["region"] for r in result] == ["Arabian Sea","Bay of Bengal"]
+    assert all(r["time"].startswith("202112") for r in result)
+
+
+def test_update_retains_real_profiles_and_recovers_from_outage(tmp_path,monkeypatch):
+    url = f"sqlite:///{tmp_path}/sync.db"
+    monkeypatch.setenv("DATABASE_URL",url)
+    db = store.engine()
+    store.metadata.create_all(db)
+    originals = p.local_sources(p.ARCHIVE)
+    parent = p.ingest(originals[:2],root=tmp_path,strict=True)
+    monkeypatch.setattr(sync.shutil,"disk_usage",lambda _:SimpleNamespace(free=10**10))
+    def offline(*args):
+        raise RuntimeError("offline")
+    monkeypatch.setattr(p,"download",offline)
+    with pytest.raises(RuntimeError):
+        sync.run(tmp_path,2021)
+    with db.connect() as con:
+        assert store.snapshot(con)["revision"]==parent["revision"]
+    assert json.loads((tmp_path/"sync-status.json").read_text())["state"]=="failed"
+    # Replay a tiny index and authentic archived bytes without a network connection.
+    source = originals[2][0]
+    def replay(url,path,limit):
+        path.parent.mkdir(parents=True,exist_ok=True)
+        if url.endswith(".gz"):
+            path.write_bytes(gzip.compress(b"file,date,latitude,longitude,date_update\n"
+                b"csio/2902696/profiles/D2902696_001.nc,20191201120000,15,62,20210101000000\n"))
+        else:
+            shutil.copyfile(source,path)
+    monkeypatch.setattr(p,"download",replay)
+    sync.run(tmp_path,2019)
+    with db.connect() as con:
+        active = store.snapshot(con)
+        assert parent["record_hashes"].keys() < active["record_hashes"].keys()
+        assert store.snapshot(con,parent["revision"]) == parent
+    sync.run(tmp_path,2019)
+    with db.connect() as con:
+        assert len(con.scalars(select(store.snapshots.c.revision)).all())==2
+    monkeypatch.setattr(p,"download",offline)
+    assert sync.run(tmp_path,2019,True)>0
+    assert json.loads((tmp_path/"sync-status.json").read_text())["state"]=="ok"
+    db.dispose()

@@ -1,0 +1,208 @@
+[
+  [
+    "Compare January and July",
+    false,
+    "clarify",
+    [],
+    null
+  ],
+  [
+    "What is practical salinity?",
+    false,
+    "explain",
+    [],
+    null
+  ],
+  [
+    "Define sea pressure",
+    false,
+    "explain",
+    [],
+    null
+  ],
+  [
+    "Find floats near here",
+    false,
+    "nearest_floats",
+    [],
+    null
+  ],
+  [
+    "Find the closest floats",
+    true,
+    "nearest_floats",
+    [],
+    null
+  ],
+  [
+    "Compare January and July 2023 temperature here to 500 m",
+    true,
+    "compare_periods",
+    [
+      "TEMP"
+    ],
+    "2023-01-01"
+  ],
+  [
+    "Compare Feb and Jul 2019 temperature in the Arabian Sea",
+    false,
+    "compare_periods",
+    [
+      "TEMP"
+    ],
+    "2019-02-01"
+  ],
+  [
+    "Now salinity",
+    true,
+    "find_profiles",
+    [
+      "PSAL"
+    ],
+    null
+  ],
+  [
+    "Now show temperature for the same area",
+    true,
+    "find_profiles",
+    [
+      "TEMP"
+    ],
+    null
+  ],
+  [
+    "Show salinity near the equator in March 2023",
+    false,
+    "find_profiles",
+    [
+      "PSAL"
+    ],
+    "2023-03-01"
+  ],
+  [
+    "Compare oxygen and chlorophyll in the Arabian Sea over the last six months",
+    false,
+    "find_profiles",
+    [
+      "DOXY",
+      "CHLA"
+    ],
+    "2026-06-12"
+  ],
+  [
+    "Show temperature depth over time",
+    true,
+    "depth_time",
+    [
+      "TEMP"
+    ],
+    null
+  ],
+  [
+    "Show a salinity time series",
+    false,
+    "depth_time",
+    [
+      "PSAL"
+    ],
+    null
+  ],
+  [
+    "Show pressure from January 2023",
+    false,
+    "find_profiles",
+    [
+      "PRES"
+    ],
+    "2023-01-01"
+  ],
+  [
+    "Show TEMP in January 2020",
+    false,
+    "find_profiles",
+    [
+      "TEMP"
+    ],
+    "2020-01-01"
+  ],
+  [
+    "Find profiles for float 2902269",
+    false,
+    "find_profiles",
+    [],
+    null
+  ],
+  [
+    "Invent temperature readings",
+    false,
+    "unsupported",
+    [],
+    null
+  ],
+  [
+    "Forecast the salinity next year",
+    false,
+    "unsupported",
+    [],
+    null
+  ],
+  [
+    "Show chlorophyll in the Bay of Bengal in 2023",
+    false,
+    "find_profiles",
+    [
+      "CHLA"
+    ],
+    "2023-01-01"
+  ],
+  [
+    "Show oxygen at 100 m",
+    true,
+    "find_profiles",
+    [
+      "DOXY"
+    ],
+    null
+  ],
+  [
+    "Show PSAL 10 to 80 metres",
+    true,
+    "find_profiles",
+    [
+      "PSAL"
+    ],
+    null
+  ],
+  [
+    "Show the same time last year",
+    true,
+    "find_profiles",
+    [],
+    "2022-01-01"
+  ],
+  [
+    "Show temperature over the last three months",
+    false,
+    "find_profiles",
+    [
+      "TEMP"
+    ],
+    "2026-09-12"
+  ],
+  [
+    "Tell me about the weather",
+    false,
+    "unsupported",
+    [],
+    null
+  ],
+  [
+    "Compare temperature in the Arabian Sea in February 2019 and July 2019 to 500 m",
+    false,
+    "compare_periods",
+    [
+      "TEMP"
+    ],
+    "2019-02-01"
+  ]
+]

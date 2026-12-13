@@ -1,0 +1,7 @@
+{$SITE_ADDRESS:http://:8080} {
+    request_body {
+        max_size 150KB
+    }
+    encode zstd gzip
+    reverse_proxy api:8000
+}

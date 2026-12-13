@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f3f6f5">
+  <script src="/assets/theme.js"></script>
+  <title>FloatChat · Argo Ocean Explorer</title>
+  <link rel="stylesheet" href="/assets/style.css?v=6">
+  <link rel="stylesheet" href="/assets/region3d.css?v=3">
+  <link rel="stylesheet" href="/assets/research.css">
+  <link rel="stylesheet" href="/assets/theme.css">
+  <link rel="stylesheet" href="/assets/workspace.css">
+  <script type="module" src="/assets/workspace.js"></script>
+  <script type="module" src="/assets/start.js?v=8"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="logo" x2=".9" y2="1"><stop stop-color="#28ddc8"/><stop offset="1" stop-color="#1666ee"/></linearGradient></defs>
+      <rect width="40" height="40" rx="13" fill="url(#logo)"/>
+      <path d="M6 17Q12 9 20 14T34 13M6 23Q12 15 20 20T34 19M8 29Q13 22 20 26T32 26" stroke="white" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+    </svg><span>FloatChat</span></div>
+    <div class="dataset"><span class="live-dot"></span><div><strong id="dataset-title">Indian Ocean snapshot</strong> <span id="archive-status" role="status"></span><small id="freshness">Loading verified coverage…</small></div></div>
+    <nav aria-label="Workspace actions">
+      <button id="help" class="ghost">Guide</button><button id="sources-top" class="ghost">Data sources</button>
+      <button id="reset" class="primary"><span aria-hidden="true">＋</span> New analysis</button>
+    </nav>
+  </header>
+  <nav id="mobile-nav" aria-label="Mobile workspace">
+    <button data-mobile="ask" aria-pressed="false">Ask</button><button data-mobile="results" aria-pressed="true">Results</button><button data-mobile="data" aria-pressed="false">Data</button>
+  </nav>
+  <main id="workspace" data-mobile="results">
+    <aside id="conversation" aria-label="Conversation">
+      <div class="conversation-top"><span class="conversation-icon" aria-hidden="true">✦</span><div><strong>Ocean assistant</strong><small id="provider">Checking provider…</small></div><button id="collapse" class="icon ghost" aria-label="Collapse conversation" title="Collapse conversation">‹</button></div>
+      <div class="conversation-body" id="conversation-body">
+        <section class="intro"><div id="swell" aria-hidden="true"></div>
+          <h1>What’s beneath<br>the <em>surface?</em></h1>
+          <p>Ask about ocean conditions or draw a region on the globe to explore its depths.</p>
+          <h3>Try a question</h3>
+        </section>
+        <section class="suggestions" id="suggestions" aria-label="Example questions"></section>
+        <button type="button" id="start-tour" class="ghost" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>Take a guided tour</button>
+        <div id="messages" aria-live="polite"></div>
+      </div>
+      <form id="ask">
+        <label class="sr-only" for="question">Ask about the ocean</label>
+        <textarea id="question" rows="2" maxlength="1500" placeholder="Ask about temperature, salinity…" required></textarea>
+        <div class="composer-actions"><span>Enter to send</span><button id="cancel" type="button" class="ghost" hidden>Cancel</button><button id="send" type="submit" class="primary icon" aria-label="Send question" title="Send question">↑</button></div>
+      </form>
+      <footer id="sidebar-credit">Argo GDAC &nbsp; · &nbsp; Inspired by SIH25040</footer>
+    </aside>
+    <section id="instrument" aria-label="Observation explorer">
+      <div id="map-wrap" data-projection="map">
+        <canvas id="globe-imagery" hidden aria-hidden="true"></canvas>
+        <svg id="map" role="group" tabindex="0" aria-label="Indian Ocean map with reported Argo positions. Use arrow keys to explore." aria-describedby="map-shortcuts"></svg>
+        <span id="map-shortcuts" class="sr-only">Drag to rotate or pan. Control-scroll, plus, and minus zoom. Home resets to the Indian Ocean.</span>
+      <div class="workspace-heading"><div><button id="expand" class="ghost icon" hidden aria-label="Open conversation">›</button><div><h2>Indian Ocean</h2><p id="coverage">Reading the dataset catalog</p></div></div><span id="mode-badge" class="mode-badge" hidden></span></div>
+        <button id="focus-map" title="Expand map" aria-label="Expand map" aria-pressed="false"></button>
+        <div class="map-toolbar" aria-label="Map controls">
+          <button id="draw-rect" title="Draw rectangle"><span>Draw area</span></button><button id="draw-poly" title="Draw or edit polygon"><span>Polygon</span></button>
+          <button id="find-nearest"><span>Nearest floats</span></button><button id="coordinates">Coordinates</button>
+        </div>
+        <div class="map-views" role="group" aria-label="Map projection"><button id="globe-view" aria-pressed="false" disabled>3D Globe</button><button id="flat-view" aria-pressed="true">2D Map</button></div>
+        <div class="zoom" aria-label="Map navigation"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit" title="Fit results" aria-label="Fit results">↗</button><button id="extent" title="Reset map extent" aria-label="Reset map extent">⌂</button><button id="world-view" title="Show whole Earth" aria-label="Show whole Earth" hidden>◎</button></div>
+        <div id="map-action" hidden><span id="map-instruction"></span><button id="apply-area" class="primary" hidden>Apply area</button><button id="finish-poly" class="secondary" hidden>Close polygon</button><button id="clear-area" class="secondary" hidden>Clear area</button><button id="cancel-area" class="secondary" hidden>Cancel</button></div>
+        <div class="map-key"><span><i></i> Group A</span><span><i></i> Group B</span><span class="unmatched-key"><i></i> Other observations</span></div>
+        <div id="camera-position" aria-hidden="true"></div>
+        <a id="map-attribution" href="https://www.naturalearthdata.com/" target="_blank" rel="noopener" class="attribution">Natural Earth</a>
+        <section id="inspector" aria-label="Profile inspector" hidden></section>
+      </div>
+      <div id="drawer-handle" role="separator" aria-orientation="horizontal" aria-label="Resize map" aria-valuemin="250" aria-valuemax="780" aria-valuenow="380" tabindex="0"><i></i></div>
+      <section id="selection-strip" aria-label="Data selection">
+      <div class="archive-tools"><button id="filters-toggle" class="secondary" aria-expanded="false">Filters</button>
+        <button id="archive-months" class="secondary" disabled aria-label="Browse history">History</button>
+        <button id="archive-latest" class="secondary" disabled>Latest month</button>
+        
+        <button id="archive-new" class="primary" hidden>Load updated archive</button>
+      </div>
+      <div id="filters-drawer" hidden>
+        <form id="filters">
+          <label>Variable<select id="variable"></select></label>
+          <label>Start · UTC<input type="date" id="start" required></label><label>End · UTC<input type="date" id="end" required></label>
+          <label>Shallow · m<input id="shallow" type="number" min="0" max="12000" step="any" value="0" required></label>
+          <label>Deep · m<input id="deep" type="number" min="0" max="12000" step="any" value="500" required></label>
+          <label>Quality<select id="qc"><option value="strict">Strict · QC 1</option><option value="delayed">Delayed mode · QC 1</option></select></label>
+          <label>Float WMO<input id="wmo" placeholder="All floats" list="float-options" pattern="[0-9]{5,8}"><datalist id="float-options"></datalist></label>
+          <label class="check"><input id="compare-enabled" type="checkbox"> Compare</label>
+          <label class="period-b" hidden>Group B start · UTC<input type="date" id="start-b"></label>
+          <label class="period-b" hidden>Group B end · UTC<input type="date" id="end-b"></label>
+          <label class="period-b" hidden>Group B area<select id="area-b"><option value="">Same area</option></select></label>
+          <button type="submit" class="primary">Run filters</button>
+        </form>
+      </div>
+      <noscript>Enable JavaScript for this site to load the map and observations.</noscript>
+      <div id="startup" role="alert" hidden><span></span> <button class="secondary" type="button">Reload workspace</button></div>
+      <div id="applied" aria-label="Applied filters"></div>
+      </section>
+      <section id="results" aria-label="Analysis results">
+        <aside id="walkthrough" aria-live="polite" hidden></aside>
+        <div class="result-header"><div><h2 id="result-title">Results</h2><p id="result-summary">Preparing the initial analysis…</p></div>
+          <div class="result-actions"><button id="restore" class="secondary" hidden>Restore previous</button><button id="explain" class="secondary" hidden>Explain chart</button><button id="export" class="primary" disabled aria-label="↓ Export">Export</button></div>
+        </div>
+        <div id="tabs" role="tablist" aria-label="Result views"><button role="tab" data-tab="region" class="region-tab" aria-label="◇ 3D Region">3D Region</button><button role="tab" data-tab="research" class="region-tab">Research lab</button><button role="tab" data-tab="profile">Profile</button><button role="tab" data-tab="compare">Compare</button><button role="tab" data-tab="time">Depth over time</button><button role="tab" data-tab="table">Table</button><button role="tab" data-tab="sources">Sources</button></div>
+        <div id="alternatives" hidden></div>
+        <div id="analysis-status" role="status"></div>
+        <div id="result-body" role="tabpanel" aria-label="Active result"></div>
+        <div id="warnings"></div>
+      </section>
+    </section>
+  </main>
+  <dialog id="dialog"><header><h2 id="dialog-title"></h2><button class="ghost icon" id="dialog-close" aria-label="Close dialog">×</button></header><div id="dialog-body"></div></dialog>
+</body>
+</html>

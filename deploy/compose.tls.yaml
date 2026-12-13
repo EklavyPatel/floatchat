@@ -1,0 +1,7 @@
+services:
+  proxy:
+    environment:
+      SITE_ADDRESS: ${APP_ORIGIN:?Set APP_ORIGIN to the public HTTPS origin}
+    ports: !override
+      - "80:80"
+      - "443:443"

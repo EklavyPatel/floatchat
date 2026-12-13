@@ -1,0 +1,37 @@
+# Acceptance and delivery record
+
+| SIH25040 outcome | Implementation | Verification |
+| --- | --- | --- |
+| Ingest and explore ocean observations | Bounded GDAC discovery and refresh, genuine offline archive, transactional SQLAlchemy import and Alembic revisions | Clean SQLite migrations, repeat import, revised record replacement and corrupt-input preservation passed. Six values and their QC and pressure fields were checked across two original profiles. Live GDAC mirror access was blocked by DNS. |
+| Understand natural language with data context | Structured plans, area confirmation, retained analysis context and deterministic fallback | 25 planner variants, a fake model, a model timeout, an explicit 2023 no-data query and a session-preserving salinity follow-up passed. A real OpenAI request requires credentials and connectivity. |
+| Retrieve and execute scientific tools | Revision-scoped Chroma integration, attributed definitions and bounded MCP stdio/HTTP tools | The actual stdio JSON-RPC handshake, tool discovery, invalid arguments and analysis calls passed. The optional Chroma collection and hosted MCP SDK transport require a live integration run. |
+| Visualize and compare profiles | Offline map, editable selection, float positions and tracks, depth profiles, two-period or area comparisons, time section and paged evidence | Browser interaction passed at 1440×900, 1024×768 and 390×844 using captured API responses. The rehearsal included chart-bin evidence, keyboard submission, pagination, inland no-data and restoring the previous analysis. Numeric tests covered geometry edges, UTC boundaries, modal QC, unequal sampling, sparse bins, nearest distinct floats and session recovery. |
+| Support BGC variables | Registry and per-parameter raw/adjusted/QC policy | Adjusted oxygen and BGC unavailability passed with a separate labelled fixture. Genuine adjusted BGC data is absent from the bundled archive. |
+| Export reproducible results | CSV/TSV with methods, NetCDF subset, PNG, comparison bins and recipe import | Reopened ZIP and NetCDF files and compared all result values, coordinates, counts and QC in the tested comparison. Recipe restoration and missing revisions passed. The NetCDF test used SciPy. |
+| Prepare local and public deployment | Docker Compose, PostGIS schema and GiST index, role separation, Caddy proxy, TLS overlay and backup instructions | Clean pinned Python environment installation and both Compose configurations passed. Runtime Docker, PostGIS and reverse-proxy tests require daemon access. The development sandbox also denied local server socket bind. |
+
+The updated local science and API suite passed **43 tests**. A separate three-turn run used all three demo prompts against the genuine snapshot through MCP. The depth-over-time endpoint returned 118 nonempty cells.
+
+## 3D workspace verification
+
+Playwright exercised the WebGL globe with the NASA image and replayed responses captured from the real in-process Argo API. The check covered keyboard rotation, world and regional views, 3D/2D switching, applied coordinates, 3D slice selection, source profile drill-down, a selected-region salinity question and an inland zero-match result. Layout checks passed at 1440×900, 1024×768 and 390×844. A separate numerical check verified 15 projection/inverse round trips and horizon rejection.
+
+A clean local-folder import also passed using a genuine 51-profile NetCDF file under a nested `dac/` path. Six observations matched the source file, and demo startup preserved the imported revision.
+
+An optional server-backed browser run still requires permission to bind a local port. The standalone 3D browser suite can be run with `make e2e` from a regular terminal.
+
+## Observed timings
+
+The Ubuntu development machine used SQLite, the genuine 295-profile archive and in-process ASGI transport. Each measurement is the median of five requests. Conversation timing includes creation of the internal stdio MCP process. Browser rendering, reverse-proxy overhead and external provider latency are outside these measurements.
+
+| Operation | Profiles | Accepted readings | Median | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| February temperature search | 3 | 122 | 178.4 ms | 283.5 ms |
+| February and July comparison | 6 | 239 | 246.6 ms | 587.4 ms |
+| Limited-mode comparison via MCP | 6 | 239 | 1,024.8 ms | 1,216.8 ms |
+
+`.venv/bin/python -m scripts.benchmark` repeats the measurement. The checked-in browser suite can run against the Compose URL with `FLOATCHAT_TEST_URL=http://localhost:8080 make e2e`. Local installation and numerical checks use SQLite and require no model key.
+
+### Presentation workspace
+
+In a browser connected to the running local API, checked the guided tour on desktop and at 390 px, the expanded map and Escape, projection switching, keyboard tab navigation, coordinate selection, depth slice evidence, practical salinity follow-up, dark mode and a NetCDF download. The demo returned 239 temperature readings. The salinity cards reported 36.411 and 36.582 on PSS-78 at 0–25 m with limited coverage. These are sample medians for the selected profiles.

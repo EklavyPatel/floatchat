@@ -1,0 +1,109 @@
+name: floatchat
+x-application: &application
+  image: floatchat:local
+  build:
+    context: .
+    target: ${FLOATCHAT_BUILD_TARGET:-base}
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: floats_admin
+      POSTGRES_DB: floatchat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-floats-admin}
+      POSTGRES_READER_PASSWORD: ${POSTGRES_READER_PASSWORD:-local-floats-reader}
+      POSTGRES_INGEST_PASSWORD: ${POSTGRES_INGEST_PASSWORD:-local-floats-ingest}
+      POSTGRES_SESSION_PASSWORD: ${POSTGRES_SESSION_PASSWORD:-local-floats-session}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/20-floatchat.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U floats_admin -d floatchat"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *application
+    environment:
+      DATABASE_URL: postgresql+psycopg://floats_admin:${POSTGRES_PASSWORD:-local-floats-admin}@db/floatchat
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["alembic","upgrade","head"]
+  import:
+    <<: *application
+    environment:
+      INGEST_DATABASE_URL: postgresql+psycopg://floats_ingest:${POSTGRES_INGEST_PASSWORD:-local-floats-ingest}@db/floatchat
+      READ_DATABASE_URL: postgresql+psycopg://floats_reader:${POSTGRES_READER_PASSWORD:-local-floats-reader}@db/floatchat
+      DATA_DIR: /var/lib/floatchat
+      CHROMA_HOST: chroma
+      HF_HOME: /var/lib/floatchat/models
+    volumes:
+      - snapshot_cache:/var/lib/floatchat
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["python","-m","pipelines.argo.pipeline","bootstrap"]
+  api:
+    <<: *application
+    environment:
+      READ_DATABASE_URL: postgresql+psycopg://floats_reader:${POSTGRES_READER_PASSWORD:-local-floats-reader}@db/floatchat
+      DATA_DIR: /var/lib/floatchat
+      ANALYSIS_DATABASE_URL: postgresql+psycopg://floats_session:${POSTGRES_SESSION_PASSWORD:-local-floats-session}@db/floatchat
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      SECURE_COOKIE: ${SECURE_COOKIE:-0}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      VECTOR_ENABLED: ${VECTOR_ENABLED:-0}
+      MCP_ENDPOINT: ${MCP_ENDPOINT:-}
+      CHROMA_HOST: chroma
+      HF_HOME: /var/lib/floatchat/models
+    volumes:
+      - snapshot_cache:/var/lib/floatchat
+    depends_on:
+      import:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD","python","-c","from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready').close()"]
+      interval: 6s
+      timeout: 3s
+      retries: 15
+  mcp:
+    <<: *application
+    profiles: ["integrations"]
+    environment:
+      READ_DATABASE_URL: postgresql+psycopg://floats_reader:${POSTGRES_READER_PASSWORD:-local-floats-reader}@db/floatchat
+      MCP_LISTEN: "1"
+      VECTOR_ENABLED: ${VECTOR_ENABLED:-0}
+      CHROMA_HOST: chroma
+      HF_HOME: /var/lib/floatchat/models
+    volumes:
+      - snapshot_cache:/var/lib/floatchat
+    command: ["python","-m","services.mcp.server"]
+    depends_on:
+      import:
+        condition: service_completed_successfully
+  chroma:
+    image: chromadb/chroma:1.4.1
+    profiles: ["integrations"]
+    volumes:
+      - chroma:/data
+  proxy:
+    image: caddy:2.10.2
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://:8080}
+    ports:
+      - "${HTTP_BIND:-127.0.0.1:8080}:8080"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  postgres:
+  snapshot_cache:
+  chroma:
+  caddy_data:
+  caddy_config:
