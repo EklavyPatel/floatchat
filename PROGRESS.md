@@ -14,7 +14,7 @@
 - [x] **L · Dark mode.** Theme controls, charts and mobile verification.
 - [x] **M · Demo workspace.** Globe controls, assistant, result layouts, presentation view and responsive checks.
 - [ ] **Live services.** OpenAI requires an API key and provider access. Chroma and the private HTTP MCP stack require the integration image and model cache. Docker daemon access was denied in this environment, leaving live PostGIS and proxy checks open.
-- [ ] **Remote dataset refresh.** The documented GDAC mirrors were unreachable from this shell. Verify the 2023 snapshot and any genuine adjusted BGC before demonstrating those observations.
+- [x] **Remote dataset refresh.** The first GitHub Actions import verified 18 additional GDAC files. This core selection does not establish adjusted BGC or complete 2023 coverage.
 
 The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overlays. The offline persistence mode uses SQLite, classic NetCDF uses SciPy, and the offline depth formula is checked against TEOS-10 reference output. The [verification record](docs/VERIFICATION.md) describes verified and pending modes.
 
@@ -22,7 +22,8 @@ The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overl
 - [x] N · Deploy Render and Vercel. Browser checks covered the globe, 239 temperature readings, 236 salinity readings and CSV ZIP download.
 - [x] Prepare optional daily GDAC refresh, private Supabase catalog and Storage restore. The storage tests cover simulated HTTP access, retries, checksum failures and failed publication.
 - [x] Publish release 9d6071d on GitHub main and verify that Render starts a build.
-- [ ] Link Vercel to GitHub and run the daily workflow with real storage credentials. See [hosting](docs/HOSTING.md).
+- [x] Create the private bucket and catalog, enforce access policies and verify [the first automatic publication](https://github.com/EklavyPatel/floatchat/actions/runs/49112456151).
+- [ ] Link the directly deployed Vercel frontend to GitHub for frontend changes. See [hosting](docs/HOSTING.md).
 - [x] O · Time Machine playback and linked evidence on Vercel. Verified the 12 Feb 2019 surface band against 11 measurements from WMO 2902269.
 - [ ] Extend the existing regional depth slices with underwater dive playback.
 - [ ] P · Scientific briefing, indicator coverage, historical comparison and anomaly screening.

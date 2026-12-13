@@ -22,6 +22,10 @@ Open **http://127.0.0.1:8050**. `make demo` migrates SQLite, imports the bundled
 - Ask “What is the salinity in this region?” after selecting an area. The assistant runs the scoped analysis and displays the corresponding cutaway.
 - NASA Blue Marble is bundled historical satellite imagery. The cutaway plots accepted observations on a vertically exaggerated depth axis. Its box represents the filter range, and empty slices show where no readings were accepted.
 
+### Hosted observations
+
+[Daily GDAC imports](https://github.com/EklavyPatel/floatchat/actions/workflows/argo.yml) select one indexed core file per region and year since 2021, retaining past imports. The first cloud release, `argo-a260ae63ad82`, includes 327 profiles from 23 floats through 13 December 2026. This is a sparse selection. Check [the active snapshot](https://floatchat-ocean-nine.vercel.app/api/v1/catalog) for current coverage. Open the newest month to inspect recent readings. The default comparison uses earlier dates with overlapping samples.
+
 ### Rolling archive on Linux
 
 Run `make live` instead of `make demo` for a local site with a background GDAC updater. Keep the terminal open. It checks on launch when due, then every 24 hours after success. A failed remote check retains the previous archive and retries in an hour. Install `netCDF4` for files outside the classic format. Use `make sync SINCE=2015` for a one-time historical extension. See [deployment notes](docs/DEPLOYMENT.md#scheduled-archive) for storage and coverage limits.
@@ -48,7 +52,7 @@ Open **http://localhost:8080**. Compose initializes PostGIS, runs Alembic and im
 2. **Now show salinity for the same area.** The same dates, polygon and depth interval produce 236 accepted readings.
 3. **Show temperature depth over time.** Blank cells indicate unsampled dates or bins. Open a depth bin to see the contributing WMO IDs and NetCDF references.
 
-The dataset revision is **`argo-4ad69e5d0574`** with **295 profiles from five floats**, spanning **2005-08-28 to 2020-08-05 UTC**. The snapshot has temperature, practical salinity and pressure. The bundled Arabian Sea comparison is sparse because it samples one float. January and July 2023 are outside the bundled coverage. Refresh to acquire those periods when a GDAC mirror is reachable. Adjusted oxygen and chlorophyll are supported by the import/query model. The bundled original files do not contain either variable, and adjusted BGC behavior was tested with a separate synthetic fixture.
+The bundled offline revision is **`argo-4ad69e5d0574`** with **295 profiles from five floats**, spanning **2005-08-28 to 2020-08-05 UTC**. The snapshot has temperature, practical salinity and pressure. The bundled Arabian Sea comparison is sparse because it samples one float. January and July 2023 are outside the bundled coverage. Refresh to acquire those periods when a GDAC mirror is reachable. Adjusted oxygen and chlorophyll are supported by the import/query model. The bundled original files do not contain either variable, and adjusted BGC behavior was tested with a separate synthetic fixture.
 
 ### Model and retrieval
 

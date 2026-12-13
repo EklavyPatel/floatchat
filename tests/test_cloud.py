@@ -70,3 +70,25 @@ def test_supabase_private_storage_and_catalog():
         with pytest.raises(ValueError, match='exceeds'):
             archive.download(key, 2)
         archive.activate({'revision': 'test'})
+
+
+def test_workflow_exchanges_identity_without_forwarding_github_credentials(monkeypatch):
+    import httpx
+    from pipelines.argo.supabase import Archive
+
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://example.org/token?api-version=2")
+    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "request-credential")
+
+    def respond(request):
+        if request.url.host == "example.org":
+            assert request.url.params["audience"] == "https://storage.example.org/functions/v1/floatchat-session"
+            assert request.headers["authorization"] == "Bearer request-credential"
+            return httpx.Response(200, json={"value": "workflow-identity"})
+        assert request.url.host == "storage.example.org"
+        assert request.headers["authorization"] == "Bearer workflow-identity"
+        return httpx.Response(200, json={"access_token": "writer"})
+
+    with httpx.Client(base_url="https://storage.example.org", transport=httpx.MockTransport(respond)) as client:
+        monkeypatch.setattr(httpx, "get", client.get)
+        Archive(client).workflow_login()
+        assert client.headers["authorization"] == "Bearer writer"
