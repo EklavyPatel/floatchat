@@ -314,12 +314,25 @@ def create_app(db=None, planner=None):
         return {"cells":[dict(date=day,bin=b,unit=u,value=median([median(v) for v in ps.values()]),
                               profiles=len(ps)) for (day,b,u),ps in sorted(bins.items())]}
 
+    @app.get("/api/v1/analyses/{uid}/briefing")
+    def scientific_briefing(request:Request,uid:str):
+        from apps.api.briefing import briefing
+        summary,rows=analyses.get(request.state.owner,uid,db)
+        return briefing(db,summary,rows)
+
     @app.get("/api/v1/analyses/{uid}/export")
-    def download(request:Request,uid:str,utc_day:date|None=None,format:Literal["csv","tsv","netcdf","summary","recipe","png"]="csv",
+    def download(request:Request,uid:str,utc_day:date|None=None,format:Literal["csv","tsv","netcdf","summary","recipe","png","pdf"]="csv",
                  profile_id:str|None=None,bin:int|None=Query(None,ge=0,le=499),group:int|None=Query(None,ge=0,le=1)):
         summary,rows=analyses.get(request.state.owner,uid,db)
         rows=subset(rows,profile_id,bin,group,utc_day)
-        if format=="png":
+        if format=="pdf":
+            if any(x is not None for x in (profile_id,bin,group,utc_day)):
+                raise HTTPException(422,"Reports cover the full analysis.")
+            from apps.api.briefing import briefing,report
+            analyses.rate(request.state.owner)
+            content=report(summary,briefing(db,summary,rows))
+            mime,name="application/pdf","floatchat-research.pdf"
+        elif format=="png":
             from packages.ocean.chart_png import plot_png
             content,mime,name=plot_png(summary),"image/png","floatchat-profile.png"
         else:

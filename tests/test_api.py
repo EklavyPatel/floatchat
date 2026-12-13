@@ -205,3 +205,32 @@ def test_daily_cell_evidence_and_export(client_factory):
                 assert len(rows) == table["total"]
                 assert all(row["time"][:10] == cell["date"] for row in rows)
     asyncio.run(check())
+
+
+def test_research_brief_and_pdf(client_factory):
+    async def scenario():
+        async with client_factory("argo") as c:
+            f=(await c.get("/api/v1/catalog")).json()["default"]
+            result=(await c.post("/api/v1/search",json=f)).json()
+            path="/api/v1/analyses/"+result["id"]
+            brief=(await c.get(path+"/briefing")).json()
+            assert "B minus A" in brief["finding"]
+            assert brief["history"]["status"]=="insufficient"
+            pdf=await c.get(path+"/export?format=pdf")
+            assert pdf.headers["content-type"]=="application/pdf"
+            assert pdf.content.startswith(b"%PDF") and b"%%EOF" in pdf.content[-25:]
+            assert (await c.get(path+"/export?format=pdf&bin=0")).status_code==422
+            async with client_factory("argo") as other:
+                assert (await other.get(path+"/briefing")).status_code==404
+                assert (await other.get(path+"/export?format=pdf")).status_code==404
+    asyncio.run(scenario())
+
+
+def test_robust_review_requires_time_spread_and_floats():
+    from apps.api.briefing import screen
+    peers=[(y,y%3,[y]*50) for y in range(5)]
+    assert screen(12,peers)["status"]=="review"
+    assert screen(3,peers)["status"]=="within"
+    assert screen(12,peers[:4])["status"]=="insufficient"
+    assert screen(12,[(y,1,[y]) for y in range(8)])["status"]=="insufficient"
+    assert screen(12,[(y,y,[1]) for y in range(8)])["status"]=="insufficient"
