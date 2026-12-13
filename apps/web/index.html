@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="/assets/theme.css">
   <link rel="stylesheet" href="/assets/workspace.css">
   <script type="module" src="/assets/workspace.js"></script>
-  <script type="module" src="/assets/start.js?v=8"></script>
+  <script type="module" src="/assets/start.js?v=9"></script>
+  <link rel="stylesheet" href="/assets/expedition.css">
 </head>
 <body>
   <header class="topbar">
@@ -46,7 +47,7 @@
       <form id="ask">
         <label class="sr-only" for="question">Ask about the ocean</label>
         <textarea id="question" rows="2" maxlength="1500" placeholder="Ask about temperature, salinity…" required></textarea>
-        <div class="composer-actions"><span>Enter to send</span><button id="cancel" type="button" class="ghost" hidden>Cancel</button><button id="send" type="submit" class="primary icon" aria-label="Send question" title="Send question">↑</button></div>
+        <div class="composer-actions"><select id="language" aria-label="Question language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select><button id="mic" type="button" title="Dictate using your browser speech service">Voice</button><span id="voice-feedback" role="status"></span><button id="cancel" type="button" class="ghost" hidden>Cancel</button><button id="send" type="submit" class="primary icon" aria-label="Send question" title="Send question">↑</button></div>
       </form>
       <footer id="sidebar-credit">Argo GDAC &nbsp; · &nbsp; Inspired by SIH25040</footer>
     </aside>
@@ -71,6 +72,7 @@
       </div>
       <div id="drawer-handle" role="separator" aria-orientation="horizontal" aria-label="Resize map" aria-valuemin="250" aria-valuemax="780" aria-valuenow="380" tabindex="0"><i></i></div>
       <section id="selection-strip" aria-label="Data selection">
+        <div class="explore-launch"><button id="dive-launch" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg> Ocean X-Ray</button><button id="scientist" disabled>✦ Scientist</button></div>
       <div class="archive-tools"><button id="filters-toggle" class="secondary" aria-expanded="false">Filters</button>
         <button id="archive-months" class="secondary" disabled aria-label="Browse history">History</button>
         <button id="archive-latest" class="secondary" disabled>Latest month</button>
@@ -110,5 +112,69 @@
     </section>
   </main>
   <dialog id="dialog"><header><h2 id="dialog-title"></h2><button class="ghost icon" id="dialog-close" aria-label="Close dialog">×</button></header><div id="dialog-body"></div></dialog>
+  <dialog id="expedition" aria-label="Ocean X-Ray and scientific briefing">
+    <div class="x-head">
+      <div class="x-logo">FloatChat <span>/</span> Explore</div>
+      <div class="x-tabs"><button id="dive-tab">Ocean X-Ray</button><button id="brief-tab">Ocean scientist</button></div>
+      <button id="present-x" aria-pressed="false">Present</button><a id="report-pdf" download>↓ Research PDF</a>
+      <button id="exit-dive" aria-label="Close explorer">×</button>
+    </div>
+    <div id="dive-panel">
+      <div class="x-menu"><label>Profile <select id="cast"></select></label><label>Measure <select id="cast-type"></select></label>
+        <span id="dive-location"></span></div>
+      <p id="dive-state" role="status"></p>
+      <div id="dive-live">
+        <div class="x-viz">
+          <div class="x-water">
+            <canvas id="deep-scene" tabindex="0" aria-label="Rotate with left and right arrows. Use the sample slider to select a reading."></canvas>
+            <div class="x-tag"><i></i> <span id="dive-key"></span></div>
+            <div class="x-tools"><button id="near-dive" aria-label="Zoom into cast">+</button><button id="far-dive" aria-label="Zoom out of cast">−</button><button id="reset-dive" aria-label="Reset angle and zoom">↺</button></div>
+            <div class="x-caption"><span id="dive-foot"></span><button id="extent-dive">Show seabed</button></div>
+          </div>
+          <div class="x-play"><button id="descend">▶ Dive</button><div><input id="dive-slider" aria-label="Sample in full profile" type="range" min="0" step="1" value="0"><div class="x-labels"><span>Shallowest</span><span id="sample-index"></span><span id="bottom-sample"></span></div></div></div>
+        </div>
+        <aside class="x-readout">
+          <small>ARGO  /  FULL PROFILE</small>
+          <h2 id="depth-now"></h2>
+          <strong id="readout"></strong>
+          <p id="depth-note"></p><p id="review-jump" hidden></p>
+          <p>Drag to orbit. Select a dot or slide through accepted levels, including depths outside your chart.</p>
+          <h3>At this level</h3>
+          <dl><dt>Temperature</dt><dd id="metric-TEMP"></dd><dt>Salinity</dt><dd id="metric-PSAL"></dd><dt>Pressure</dt><dd id="metric-PRES"></dd><dt>Oxygen</dt><dd id="metric-DOXY"></dd><dt>Chlorophyll</dt><dd id="metric-CHLA"></dd></dl>
+          <h3>Independent NOAA grids</h3>
+          <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.html" target="_blank" rel="noopener">Surface temperature · OISST ↗</a>
+          <p id="sea-temp"></p>
+          <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.html" target="_blank" rel="noopener">Seabed · ETOPO1 ↗</a>
+          <p id="sea-floor"></p>
+          <p>Surface estimates combine satellite and in-water data. Relief is a coarse reference grid. Neither is a float reading.</p>
+          <button id="cast-track">Replay float track →</button>
+          <a id="cast-file" target="_blank" rel="noopener"></a>
+        </aside>
+      </div>
+    </div>
+    <section id="brief-panel" hidden>
+      <p id="brief-state" role="status"></p>
+      <div id="brief-live">
+        <div class="x-menu"><span id="brief-counts"></span>
+          <label><input type="checkbox" id="simple-mode" checked> Student mode</label>
+          <select id="brief-language" aria-label="Summary language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select>
+          <button id="listen">Listen / Stop</button><span id="audio-notice" role="status"></span>
+        </div>
+        <div class="x-columns">
+          <article><small>01  /  OBSERVATIONS</small><h2>What did the floats measure?</h2><p id="group-key"></p><p id="findings"></p>
+            <img alt="Median by depth with sparse samples shown as hollow circles" id="brief-chart">
+            <p id="method-note"></p>
+          </article>
+          <article><small>02  /  INTERPRETATION</small><h2>What could explain it?</h2><p id="mechanism"></p><p id="limits"></p>
+            <small>03  /  HISTORICAL CHECK</small><h2 id="screen-title"></h2><p id="screen-value"></p><p id="screen-info"></p>
+            <div id="research-notes"><p id="annual-values"></p><p>Newest contributing profile, shallowest observed band. Each year gets one vote using its median of profile medians. Review threshold |z| ≥ 3.5, using 1.4826 × median absolute deviation. Exploratory only.</p></div>
+            <button id="inspect-screen">Inspect screened profile →</button>
+            <p><a href="https://doi.org/10.17882/42182" rel="noopener" target="_blank">Argo data ↗</a> · <a href="https://www.teos-10.org/pubs/gsw/html/gsw_z_from_p.html" target="_blank" rel="noopener">Depth method ↗</a> · <a href="https://oceanservice.noaa.gov/facts/thermocline.html" target="_blank" rel="noopener">Ocean layers ↗</a></p>
+            <p>Calculated from the active analysis. The PDF covers the complete selection.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </dialog>
 </body>
 </html>

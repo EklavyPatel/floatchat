@@ -4,6 +4,8 @@
 
 Explore real Indian Ocean Argo profiles on a satellite globe, compare sampled depths in 3D and trace every result to its NetCDF source. FloatChat was inspired by SIH25040 from MoES and INCOIS. It is an independent project.
 
+Choose **Ocean X-Ray** below the map to dive through a full profile. **Scientist** explains the active analysis, checks historical coverage and exports a PDF. See the [90-second demo and scientific methods](docs/EXPEDITION.md).
+
 ## Launch locally
 
 Requires Python 3.14 with `venv` and `make`. Chrome or Chromium is used for browser tests. Ubuntu systems that need these packages can install them with `sudo apt install python3-venv make`.

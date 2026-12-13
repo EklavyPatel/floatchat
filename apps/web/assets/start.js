@@ -6,7 +6,7 @@ function report(message) {
 }
 const timer = setTimeout(() => report('Loading is taking longer than usual. Check that FloatChat is still running.'), 15000);
 try {
-  await import('./app.js?v=8');
+  await import('./app.js?v=9');
   banner.hidden = true;
 } catch (error) {
   console.error('FloatChat startup failed', error);

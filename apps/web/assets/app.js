@@ -1,3 +1,5 @@
+import {expedition,voiceInput,summaryHindi} from './expedition.js';
+let openExpedition,trackTimer;
 import {count,shortDate,reading,note,profileGuide,compareGuide,timeGuide,sourcesGuide,temperatureJump} from './readings.js?v=8';
 import {researchLab} from './research.js';
 import {oceanMap,rectangle} from './map.js?v=8';
@@ -101,7 +103,7 @@ function updateMap() {
   const points=new Map(state.points.map(p=>[p.id,p]));
   for(const p of active?.profiles||[]) points.set(p.id,p);
   map.update({points:[...points.values()],area:filters?.periods?.[0]?.area||filters?.area,areaB:filters?.periods?.[1]?.area,
-    point:state.selection||filters?.point,radius:filters?.radius_km,track:state.track,selected:state.profile?.profile.id,
+    point:state.selection||filters?.point,radius:filters?.radius_km,track:state.track,selected:state.track?.cursor||state.profile?.profile.id,
     pending:state.pending,mode:state.mode,evidence:state.evidenceIds});
 }
 function chips() {
@@ -144,7 +146,9 @@ function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegio
     state.previous=state.active;
     state.previousTab=state.tab;
   }
+  clearInterval(trackTimer);
   state.active=result;
+  $('dive-launch').disabled=$('scientist').disabled=!result.counts.rows||result.units.length!==1;
   $('start-tour').disabled=!result.counts.rows||result.units.length!==1;
   state.lab={};
   state.table={offset:0,sort:'time',descending:false};
@@ -192,10 +196,33 @@ async function search(filters,options={}) {
 }
 
 async function chat(message,opts={}) {
-  const question=message.trim();
+  let question=message.trim();
   if(!question)return;
   if(!opts.silent)addMessage(question,'user');
   $('question').value='';
+  if(state.active&&/[अ-ह]/u.test(question)){
+    const key=question.trim().replace(/[।?!.,]/g,'');
+    if(/^(चार्ट समझाओ|समझाओ|इस चार्ट को समझाओ|सारांश)$/.test(key)&&!$('scientist').disabled){
+      addMessage(summaryHindi(state.active),'assistant','Argo · '+state.active.snapshot.revision,[['विवरण',()=>openExpedition(true)]]);
+      return;
+    }
+    const command={'लवणता':'salinity','तापमान':'temperature','दबाव':'pressure','ऑक्सीजन':'oxygen'}[key.replace(/^(अब |यहाँ )/,'').replace(/ दिखा(ओ|इए)$/,'')];
+    if(!command){addMessage('इसी क्षेत्र के लिए “तापमान दिखाओ”, “लवणता दिखाओ”, “दबाव दिखाओ” या “चार्ट समझाओ” लिखें।');return;}
+    question='Now show '+command+' for the same area';
+  }
+  if(state.active&&!$('scientist').disabled&&/^(why |interpret this|explain these results|what changed)/i.test(question)){
+    const a=state.active;
+    const note=addMessage('Checking the current analysis…');
+    try{
+      const b=await api(API+'/analyses/'+a.id+'/briefing');
+      note.remove();
+      if(state.active!==a)return;
+      const reply=addMessage('Current selection · '+a.groups.map((g,i)=>'AB'[i]+' = '+g.label).join(' / ')+'. '+b.finding+' '+b.context+' '+b.caution,
+        'assistant','Calculated from Argo · '+a.snapshot.revision,[['Check the evidence',()=>{if(state.active!==a)setAnalysis(a);openExpedition(true);}]]);
+      reply.append(link('Argo dataset ↗',a.doi));
+    }catch(e){note.textContent=e.message;}
+    return;
+  }
   if(state.active&&/\b(soil|sediments?|seabed|seafloor|sea floor|clay|silt)\b/i.test(question)){
     addMessage('Argo profiles sample seawater. For marine soil, explore a separate drill core at Site U1456 in the Arabian Sea. Its layers describe that site only.', 'assistant','IODP Expedition 355',[['Explore the core',()=>openLab(2)]]);
     openLab(2);
@@ -324,6 +351,7 @@ async function inspect(p,keep=false) {
       make('p',hit.sampling_range.length?`${hit.sampling_range.map(v=>fmt(v,0)).join('–')} m · ${hit.variables.join(', ')}`:'No accepted readings'),
       source,make('br'),
       ...(state.active?.profiles.some(item=>item.id===profile.id)?[btn('Research lab',()=>{el.hidden=true;openLab(0,profile.id);})]:[]),
+      ...(state.active?.profiles.some(item=>item.id===profile.id)&&!$('dive-launch').disabled?[btn('Dive here',()=>openExpedition(false,profile.id))]:[]),
       btn('Plot profile',()=>plotProfile(hit)),btn('Compare',()=>compareProfile(hit)),
       btn('View rows',()=>viewProfileRows(hit)),btn('Float track',()=>loadTrack(profile.wmo)),
       btn('Close',()=>{inspectorNumber++;state.profile=null;el.hidden=true;updateMap();}));
@@ -347,9 +375,35 @@ async function viewProfileRows(profile) {
   if(!profile.variables.includes(f.variable)&&profile.variables.length)f.variable=profile.variables[0];
   await search(f);
 }
+async function replayTrack(wmo){
+  const a=state.active;
+  clearInterval(trackTimer);
+  setMobile('results');
+  $('inspector').hidden=true;
+  await loadTrack(wmo);
+  const track=state.track;
+  if(!track||track.wmo!==wmo||a!==state.active)return;
+  const all=track.segments.flat();
+  if(all.length<2){alert('One reported position. A track needs two or more.');return;}
+  let k=0;
+  const advance=()=>{
+    if(a!==state.active||!state.track||state.track.wmo!==wmo){clearInterval(trackTimer);return;}
+    let left=k+1;
+    const segments=track.segments.map(segment=>{
+      const shown=segment.slice(0,Math.max(0,left));left-=segment.length;return shown;
+    }).filter(s=>s.length);
+    state.track={...track,segments,cursor:all[k].id};
+    alert('WMO '+wmo+' · '+all[k].time.slice(0,10)+' · '+(k+1)+' of '+all.length+' reported positions · Gaps over 45 days are split.');
+    updateMap();
+    if(++k>=all.length)clearInterval(trackTimer);
+  };
+  trackTimer=setInterval(advance,Math.max(95,Math.min(950,12000/all.length)));advance();
+}
 async function loadTrack(wmo) {
+  const active=state.active;
   try{
     const track=await api(`${API}/floats/${wmo}/track?${urlOptions({snapshot:state.active.snapshot.revision})}`);
+    if(state.active!==active)return;
     state.track=track;
     alert(track.last?`${track.label}. Last observation ${track.last.slice(0,10)} UTC.`:'No accepted positions for that float.');
     updateMap();
@@ -759,8 +813,9 @@ function switchTab(tab) {
 function exportDialog() {
   const active=state.active;
   if(!active)return;
-  const options={csv:'CSV with methods (ZIP)',tsv:'ASCII TSV with methods (ZIP)',netcdf:'NetCDF subset',
+  const options={pdf:'Research report PDF · full analysis',csv:'CSV with methods (ZIP)',tsv:'ASCII TSV with methods (ZIP)',netcdf:'NetCDF subset',
     summary:'Comparison bins with methods (ZIP)',png:'Chart PNG',recipe:'Analysis recipe JSON'};
+  if(!active.counts.rows||active.units.length!==1)delete options.pdf;
   const label=make('label','Export scope'),scopeSelect=make('select');
   scopeSelect.append(new Option('Entire active analysis','all'));
   if(Object.values(scope()).some(v=>v!==null&&v!==undefined))scopeSelect.append(new Option('Selected evidence rows','scope'));
@@ -862,6 +917,13 @@ function resizer() {
   };
 }
 function wire(){
+  openExpedition=expedition({api,active:()=>state.active,track:replayTrack});
+  voiceInput();
+  $('language').onchange=()=>{
+    const hi=$('language').value==='hi-IN';
+    $('question').placeholder=hi?'तापमान दिखाओ · चार्ट समझाओ':'Ask about the ocean data…';
+    $('question').lang=hi?'hi':'en';
+  };
   $('filters-toggle').onclick=()=>{
     const show=$('filters-drawer').hidden;
     $('filters-drawer').hidden=!show;$('filters-toggle').setAttribute('aria-expanded',String(show));

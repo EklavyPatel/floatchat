@@ -25,7 +25,9 @@ The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overl
 - [x] Create the private bucket and catalog, enforce access policies and verify [the first automatic publication](https://github.com/EklavyPatel/floatchat/actions/runs/49112456151).
 - [ ] Link the directly deployed Vercel frontend to GitHub for frontend changes. See [hosting](docs/HOSTING.md).
 - [x] O · Time Machine playback and linked evidence on Vercel. Verified the 12 Feb 2019 surface band against 11 measurements from WMO 2902269.
-- [ ] Extend the existing regional depth slices with underwater dive playback.
-- [ ] P · Scientific briefing, indicator coverage, historical comparison and anomaly screening.
-- [ ] Q · Downloadable research PDF and source citations.
-- [ ] R · Student and presentation views, language controls, voice and mobile checks.
+- [x] Ocean X-Ray, rotating profile playback, observed float tracks and cached NOAA context.
+- [x] P · Scientific briefing, indicator coverage, historical comparison and anomaly screening.
+- [x] Q · Downloadable research PDF and source citations.
+- [x] R · Student and presentation views, Hindi shortcuts and summaries, browser speech controls and mobile layout.
+- [ ] Verify physical microphone capture and Hindi voice output on the demo device. Voice availability depends on the browser.
+- [x] [Demo walkthrough](docs/EXPEDITION.md). Verified production PDF download, seabed view, track replay, speech controls, Hindi salinity follow-up and the insufficient-baseline state.
