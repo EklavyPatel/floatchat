@@ -1,0 +1,37 @@
+name: Refresh Argo archive
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: argo-publication
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: vars.ARGO_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install -r requirements.cloud.txt -r deploy/storage.txt
+          python -m alembic upgrade head
+      - id: refresh
+        env:
+          CATALOG_URL: ${{ secrets.CATALOG_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python -m pipelines.argo.cloud sync
+      - if: steps.refresh.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --max-time 30 --request POST "$DEPLOY_HOOK" --output /dev/null

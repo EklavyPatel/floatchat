@@ -86,6 +86,7 @@ export function timeChart(cells,filters,unit,refine,inspect) {
     const dx=Math.max(.7,x(d0+86400000)-61);
     const v=Math.min(5,Math.floor((c.value-min)/(max-min||1)*6));
     const mark=svg('rect',{x:x(parse(c.date)),y:y(low),width:dx,height:Math.max(2,dy-.7),fill:colors[v]});
+    mark.dataset.day=c.date;
     wire(mark,`${c.date} · ${low} m bin · ${fmt(c.value)} ${unit} · ${c.profiles} profiles`,()=>inspect(c));
     root.append(mark);
   }

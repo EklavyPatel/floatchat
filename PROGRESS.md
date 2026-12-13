@@ -17,3 +17,13 @@
 - [ ] **Remote dataset refresh.** The documented GDAC mirrors were unreachable from this shell. Verify the 2023 snapshot and any genuine adjusted BGC before demonstrating those observations.
 
 The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overlays. The offline persistence mode uses SQLite, classic NetCDF uses SciPy, and the offline depth formula is checked against TEOS-10 reference output. The [verification record](docs/VERIFICATION.md) describes verified and pending modes.
+
+## Research and hosting release
+- [x] N · Deploy Render and Vercel. Browser checks covered the globe, 239 temperature readings, 236 salinity readings and CSV ZIP download.
+- [x] Prepare optional daily GDAC refresh, private Supabase catalog and R2 restore. 48 default Python tests and 2 Node gateway tests passed, including simulated storage failure.
+- [ ] Publish local changes to GitHub (integration denied write access), link Vercel to GitHub and run the daily workflow with real storage credentials. See [hosting](docs/HOSTING.md).
+- [x] O · Time Machine playback and linked evidence on Vercel. Verified the 12 Feb 2019 surface band against 11 measurements from WMO 2902269.
+- [ ] Extend the existing regional depth slices with underwater dive playback.
+- [ ] P · Scientific briefing, indicator coverage, historical comparison and anomaly screening.
+- [ ] Q · Downloadable research PDF and source citations.
+- [ ] R · Student and presentation views, language controls, voice and mobile checks.

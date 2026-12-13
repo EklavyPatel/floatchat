@@ -236,7 +236,7 @@ async function chat(message,opts={}) {
       state.alternatives=result.alternatives||[];
       const a=result.analysis;
       const spatial=hasRegion(a.filters);
-      const preferRegion=spatial&&(state.tab==='region'||opts.confirm||
+      const preferRegion=spatial&&!['time','table'].includes(a.filters.view)&&(state.tab==='region'||opts.confirm||
         (a.filters.view!=='time'&&/\b(here|same area|this area|this region|arabian sea|equator|bay of bengal|3d|cutaway|slice)\b/i.test(question)));
       setAnalysis(a,{preferRegion});
       if(a.counts.rows&&a.units.length===1){
@@ -555,6 +555,50 @@ async function renderProfiles(gen) {
     candidates.forEach(s=>side.append(btn(s.label,()=>inspect(s.profile),'ev-button')));
   }catch(err){if(gen===renderNumber)chart.append(make('p',err.message));}
 }
+function timeControls(cells,result,plot){
+  const box=make('div','','time-controls'),dates=[...new Set(cells.map(c=>c.date))].sort();
+  const depths=make('select'),slider=make('input'),value=make('output');
+  const {depth_min,depth_max,bin_m}=result.filters;
+  const lookup=new Map(cells.map(c=>[c.date+'/'+c.bin,c]));
+  depths.setAttribute('aria-label','Playback depth band');
+  for(const b of [...new Set(cells.map(c=>c.bin))].sort((a,b)=>a-b)){
+    const low=depth_min+b*bin_m;
+    depths.add(new Option(low+'–'+Math.min(depth_max,low+bin_m)+' m',b));
+  }
+  slider.type='range';slider.min=0;slider.max=dates.length-1;
+  slider.setAttribute('aria-label','Observation date');
+  const selected=state.evidence?.cell;
+  slider.value=Math.max(0,dates.indexOf(selected?.date));
+  if(selected&&lookup.has(selected.date+'/'+selected.bin))depths.value=selected.bin;
+  let timer,cell;
+  const inspect=btn('View readings',()=>{if(cell)chooseBin(cell.bin,undefined,cell);});
+  const play=btn('Play dates',()=>{
+    if(timer)return stop();
+    if(slider.valueAsNumber===dates.length-1){slider.value=0;show();}
+    play.textContent='Pause';
+    timer=setInterval(()=>{
+      if(!box.isConnected)return stop();
+      slider.stepUp();show();
+      if(slider.valueAsNumber===dates.length-1)stop();
+    },1400);
+  });
+  function stop(){clearInterval(timer);timer=null;play.textContent='Play dates';}
+  function show(){
+    const date=dates[slider.valueAsNumber];
+    cell=lookup.get(date+'/'+depths.value);
+    value.textContent=shortDate(date)+' · '+(cell?'Median '+reading(cell.value,result.units[0]):'No sample at this depth');
+    slider.setAttribute('aria-valuetext',date);
+    inspect.disabled=!cell;
+    plot.querySelectorAll('[data-day]').forEach(mark=>mark.classList.toggle('current-day',mark.dataset.day===date));
+  }
+  play.disabled=slider.disabled=dates.length<2;
+  slider.oninput=depths.onchange=()=>{stop();show();};
+  box.append(make('strong','Time Machine'),depths,play,slider,value,inspect,
+    make('small','One step per sampled date. Gaps in time vary.'));
+  show();
+  return box;
+}
+
 async function renderTime(gen) {
   const [chart,side]=panelChart();
   const r=state.active;
@@ -565,10 +609,11 @@ async function renderTime(gen) {
     if(!payload.cells.length){chart.append(note('No daily readings','Try a wider date range.'));return;}
     chart.parentElement.classList.add('comparison');
     side.before(timeGuide(payload.cells,r.units[0],r.filters));
-    chart.append(timeChart(payload.cells,r.filters,r.units[0],(first,last)=>{
+    const plot=timeChart(payload.cells,r.filters,r.units[0],(first,last)=>{
       const f=currentFilters();
       f.periods=[{start:first,end_exclusive:day(last,1)}];f.view='time';search(f);
-    },cell=>chooseBin(cell.bin,undefined,cell)));
+    },cell=>chooseBin(cell.bin,undefined,cell));
+    chart.append(timeControls(payload.cells,r,plot),plot);
     side.append(make('h3','Time and depth'),make('p','Purple shows lower values and yellow shows higher values. Select a colored cell for its date and readings. Drag horizontally to select a new date interval.'));
     if(state.evidence)fillEvidence(side,gen);
   }catch(err){if(gen===renderNumber)chart.append(make('p',err.message));}

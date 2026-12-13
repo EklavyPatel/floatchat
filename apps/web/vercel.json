@@ -1,0 +1,53 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/v1/:route*",
+      "destination": "/api/bridge?route=:route*"
+    },
+    {
+      "source": "/health/:path*",
+      "destination": "https://floatchat-ocean.onrender.com/health/:path*"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "https://floatchat-ocean.onrender.com/openapi.json"
+    },
+    {
+      "source": "/docs",
+      "destination": "/api.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/bridge.js": {
+      "maxDuration": 60
+    }
+  }
+}

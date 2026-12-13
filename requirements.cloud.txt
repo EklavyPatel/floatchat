@@ -1,0 +1,11 @@
+# Lean Python 3.13 web runtime. The browser drivers and model weights stay out of the web build.
+alembic>=1.15,<2
+fastapi>=0.115,<1
+numpy>=2.2,<3
+pillow>=11,<14
+pydantic>=2.10,<3
+scipy>=1.15,<2
+SQLAlchemy>=2.0.38,<2.1
+uvicorn>=0.34,<1
+openai>=2.15,<3
+netCDF4>=1.7.2,<2

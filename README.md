@@ -1,5 +1,7 @@
 # FloatChat
 
+[Open the public demo](https://floatchat-ocean-nine.vercel.app/) · [Hosting and daily imports](docs/HOSTING.md)
+
 Explore real Indian Ocean Argo profiles on a satellite globe, compare sampled depths in 3D and trace every result to its NetCDF source. FloatChat was inspired by SIH25040 from MoES and INCOIS. It is an independent project.
 
 ## Launch locally

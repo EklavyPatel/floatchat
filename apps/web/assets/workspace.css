@@ -305,3 +305,9 @@ body.map-focus #map-wrap{position:fixed;inset:0;height:100dvh!important;width:10
   #map-wrap .map-key{max-width:calc(100% - 24px)}
   #map-wrap .map-key span{max-width:100px}
 }
+.time-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:var(--wash);border:1px solid var(--edge);border-radius:12px;color:var(--ink);font-size:13px}
+.time-controls :is(select,button){width:auto;font-size:12px;padding:6px 10px}
+.time-controls input{flex:1 1 110px;min-width:90px;accent-color:var(--accent)}
+.time-controls output{font-weight:600;font-variant-numeric:tabular-nums}
+.time-controls small{flex-basis:100%;color:var(--sub)}
+.chart svg .current-day{stroke:var(--ink);stroke-width:1.4}
