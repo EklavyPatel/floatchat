@@ -21,7 +21,8 @@ The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overl
 ## Research and hosting release
 - [x] N · Deploy Render and Vercel. Browser checks covered the globe, 239 temperature readings, 236 salinity readings and CSV ZIP download.
 - [x] Prepare optional daily GDAC refresh, private Supabase catalog and R2 restore. 48 default Python tests and 2 Node gateway tests passed, including simulated storage failure.
-- [ ] Publish local changes to GitHub (integration denied write access), link Vercel to GitHub and run the daily workflow with real storage credentials. See [hosting](docs/HOSTING.md).
+- [x] Publish release 9d6071d on GitHub main and verify that Render starts a build.
+- [ ] Link Vercel to GitHub and run the daily workflow with real storage credentials. See [hosting](docs/HOSTING.md).
 - [x] O · Time Machine playback and linked evidence on Vercel. Verified the 12 Feb 2019 surface band against 11 measurements from WMO 2902269.
 - [ ] Extend the existing regional depth slices with underwater dive playback.
 - [ ] P · Scientific briefing, indicator coverage, historical comparison and anomaly screening.
