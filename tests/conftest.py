@@ -55,6 +55,7 @@ def client_factory(databases,monkeypatch,restricted_wakeup):
         monkeypatch.setenv("DATABASE_URL",url)
         monkeypatch.delenv("READ_DATABASE_URL",raising=False)
         monkeypatch.delenv("OPENAI_API_KEY",raising=False)
+        monkeypatch.delenv("GEMINI_API_KEY",raising=False)
         monkeypatch.delenv("APP_ORIGIN",raising=False)
         return AsyncClient(transport=ASGITransport(app=create_app(db,planner)),base_url="http://floatchat.test")
     return factory

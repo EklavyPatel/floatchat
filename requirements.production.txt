@@ -6,3 +6,4 @@ sentence-transformers==5.2.2
 netCDF4==1.7.4
 xarray==2026.1.0
 gsw==3.6.21
+google-genai>=1.62,<3

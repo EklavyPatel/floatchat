@@ -20,7 +20,8 @@ from pydantic import ValidationError
 from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import OperationalError
 
-from apps.api.conversation import Chat, apply, limited_plan, provider_plan, validate_plan
+from apps.api import gemini
+from apps.api.conversation import REQUEST_SCOPE, Chat, apply, limited_plan, provider_plan, validate_plan
 from db.store import SnapshotMissing, analyses as analysis_table, engine
 from packages.ocean.contracts import Contract, Filters, METHOD, Position, REGIONS, Variable, WMO
 from packages.ocean.exports import export, methods
@@ -209,7 +210,7 @@ def create_app(db=None, planner=None):
         except (SnapshotMissing,OperationalError):
             return JSONResponse({"status":"waiting for migrated, verified snapshot"},503)
         return {"status":"ready","snapshot":data["snapshot"]["revision"],
-                "provider":"configured; live status unchecked" if os.getenv("OPENAI_API_KEY") else "limited mode",
+                "provider":gemini.provider()+" configured" if gemini.provider()!="limited" else "limited mode",
                 "retrieval":"configured; checked per query" if os.getenv("VECTOR_ENABLED")=="1" else "local definitions"}
 
     @app.get("/api/v1/catalog")
@@ -220,7 +221,7 @@ def create_app(db=None, planner=None):
             status = {k:info.get(k) for k in ("state","checked","last_success","started","since","revision")}
         except (OSError,ValueError,AttributeError):
             pass
-        return dict(catalog(db),sync=status,provider="configured" if os.getenv("OPENAI_API_KEY") else "limited")
+        return dict(catalog(db),sync=status,provider=gemini.provider())
 
     def perform(owner,filters):
         summary,rows=analyze(db,filters)
@@ -366,24 +367,30 @@ def create_app(db=None, planner=None):
         docs,retrieval_mode=await run_in_threadpool(retrieve,chat.message,revision)
         provider="limited"
         transport="local fallback"
-        if chat.message.strip().lower()=="explain this chart" and previous:
+        if previous and chat.message.strip().lower().startswith(("explain this chart","why ","what changed","interpret this","explain these results")):
             from apps.api.visual import explain
-            details,provider=await explain(previous)
-            return dict(status="explain",message=details,provider=provider,sources=docs)
-        if planner or os.getenv("OPENAI_API_KEY"):
+            details,provider=await explain(previous,chat.message)
+            return dict(status="explain",message=details,provider=provider,
+                        sources=[dict(title="Argo observations · "+revision,url=previous["doi"]),*docs])
+        if planner or gemini.provider()!="limited":
             try:
-                raw_plan=await asyncio.wait_for((planner or provider_plan)(chat.message,current,description,docs,today),8)
+                raw_plan=await asyncio.wait_for((planner or provider_plan)(chat.message,current,description,docs,today),15)
                 plan=validate_plan(raw_plan)
-                provider="test model" if planner else "OpenAI"
+                provider="test model" if planner else gemini.provider()
+                if provider=="Gemini":
+                    if plan.action not in ("clarify","unsupported","explain"):
+                        apply(plan,current,default)
+                    if plan.action in ("unsupported","explain"):
+                        plan=plan.model_copy(update={"question":None})
             except Exception as exc:
                 LOGGER.warning("planning_fallback request=%s error=%s",request.state.request_id,type(exc).__name__)
                 plan=limited_plan(chat.message,current,today)
-                provider="limited · model unavailable"
+                provider="limited · "+(str(exc) if isinstance(exc,gemini.Unavailable) else "model unavailable")
         else:
             plan=limited_plan(chat.message,current,today)
         base=dict(provider=provider,sources=docs,retrieval=retrieval_mode,fixture=description["snapshot"]["fixture"])
         if plan.action in {"clarify","unsupported","explain"}:
-            message=plan.question or docs[0]["text"]
+            message=plan.question or (REQUEST_SCOPE if plan.action=="unsupported" else "Which dates, area and variable should I use?" if plan.action=="clarify" else docs[0]["text"])
             years=[]
             if plan.action=="clarify" and "year" in message.lower():
                 span=description["snapshot"]["dates"]
