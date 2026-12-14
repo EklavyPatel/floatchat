@@ -18,6 +18,7 @@ from . import pipeline as p
 INDEX = "ar_index_global_prof.txt.gz"
 RESERVE = 1_000_000_000
 INTERVAL = 24 * 3600
+BASELINE_RADIUS_KM = 150
 
 
 def select_core(index, base, since, cutoff, *, baseline=False):
@@ -46,7 +47,7 @@ def select_core(index, base, since, cutoff, *, baseline=False):
                 continue
             if prior and 60 < x < 66 and 14 < y < 18:
                 distance = distance_km((x, y), anchors[stamp[4:6]])
-                if distance <= 150:
+                if distance <= BASELINE_RADIUS_KM:
                     candidates = nearby.setdefault(stamp[:6], {})
                     wmo = path.split("/")[1]
                     rank = (Path(path).name[0] != "D", distance, path)
