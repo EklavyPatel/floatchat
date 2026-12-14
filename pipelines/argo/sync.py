@@ -12,6 +12,7 @@ import sys
 import time
 
 from packages.ocean.contracts import REGIONS
+from packages.ocean.science import distance_km
 from . import pipeline as p
 
 INDEX = "ar_index_global_prof.txt.gz"
@@ -19,16 +20,22 @@ RESERVE = 1_000_000_000
 INTERVAL = 24 * 3600
 
 
-def select_core(index, base, since, cutoff):
+def select_core(index, base, since, cutoff, *, baseline=False):
     """Annual regional coverage plus bounded monthly samples for the research demo."""
     targets = {("Arabian Sea","202301"), ("Arabian Sea","202307"),
                ("Equatorial Indian Ocean","202303")}
     monthly = {target: {} for target in targets}
+    # Last February and July positions of the 2019 demonstration cast series.
+    anchors = {"02": (64.173, 15.709), "07": (62.227, 15.541)}
+    nearby = {}
     picks = {}
     with gzip.open(index, "rt", encoding="ascii", errors="replace") as stream:
         for row in csv.DictReader(line for line in stream if not line.startswith("#")):
             stamp = row.get("date") or ""
-            if len(stamp) != 14 or not stamp.isdigit() or stamp < str(since) or stamp > cutoff:
+            if len(stamp) != 14 or not stamp.isdigit() or stamp > cutoff:
+                continue
+            prior = baseline and "2004" <= stamp[:4] < "2019" and stamp[4:6] in anchors
+            if stamp < str(since) and not prior:
                 continue
             try:
                 x, y = float(row["longitude"]), float(row["latitude"])
@@ -36,6 +43,17 @@ def select_core(index, base, since, cutoff):
                 continue
             path = row.get("file") or ""
             if not p.INDEX_PATH.fullmatch(path) or Path(path).name[0] not in "DR":
+                continue
+            if prior and 60 < x < 66 and 14 < y < 18:
+                distance = distance_km((x, y), anchors[stamp[4:6]])
+                if distance <= 150:
+                    candidates = nearby.setdefault(stamp[:6], {})
+                    wmo = path.split("/")[1]
+                    rank = (Path(path).name[0] != "D", distance, path)
+                    if wmo not in candidates or rank < candidates[wmo][0]:
+                        candidates[wmo] = (rank, dict(path="dac/" + path, url=f"{base}/dac/{path}",
+                            time=stamp, update=row.get("date_update") or stamp, region="Arabian Sea"))
+            if stamp < str(since):
                 continue
             for region, (w, s, e, n) in REGIONS.items():
                 if w <= x <= e and s <= y <= n:
@@ -57,6 +75,9 @@ def select_core(index, base, since, cutoff):
     unique = {picks[key]["path"]:picks[key] for key in sorted(picks)}
     for target in sorted(monthly):
         for _,source in sorted(monthly[target].values(), key=lambda pair:pair[0])[:4]:
+            unique[source["path"]] = source
+    for month in sorted(nearby):
+        for _,source in sorted(nearby[month].values(), key=lambda pair:pair[0])[:2]:
             unique[source["path"]] = source
     return list(unique.values())
 
@@ -86,7 +107,7 @@ def update(root, since):
     for base, index_root in p.MIRRORS:
         try:
             p.download(f"{index_root}/{INDEX}", index, p.MAX_INDEX)
-            selection = select_core(index, base, since, cutoff)
+            selection = select_core(index, base, since, cutoff, baseline=True)
             if not selection:
                 raise ValueError("Empty regional selection")
             changes = [s for s in selection if s["path"] not in files or
@@ -108,7 +129,8 @@ def update(root, since):
     return p.ingest(list(files.values()), root=root, strict=True, parent=active,
                     selection=f"Retained history plus newest indexed core file per year and region since {since} "
                               "(Arabian Sea, Bay of Bengal, equatorial Indian Ocean) with up to four floats "
-                              "per targeted 2023 month where covered (Arabian Sea Jan and Jul, equatorial Mar)")
+                              "per targeted 2023 month where covered (Arabian Sea Jan and Jul, equatorial Mar) "
+                              "and up to two nearby floats per February and July in 2004–2018 for 2019 comparisons")
 
 
 def run(root, since, scheduled=False):

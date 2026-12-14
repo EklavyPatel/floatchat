@@ -74,3 +74,17 @@ def test_targeted_months_use_distinct_floats_without_overriding_annual_coverage(
     for month in ["01","03","07"]:
         assert len({r["path"].split("/")[2] for r in data if r["time"][4:6]==month})==(5 if month=="03" else 4)
     assert not sync.select_core(index,"https://example.org",2024,"20260101000000")
+
+
+def test_historical_sampling_is_local_seasonal_and_bounded(tmp_path):
+    index = tmp_path / "core.gz"
+    lines = ["file,date,latitude,longitude,date_update"]
+    for i,(month,x) in enumerate([("200307",62),("200407",62),("200407",62.1),
+                                   ("200407",62.22),("201802",64),("201802",62),
+                                   ("201807",62),("201808",62),("201907",62)]):
+        wmo = 2900100+i
+        lines.append(f"csio/{wmo}/profiles/D{wmo}_001.nc,{month}15120000,15.5,{x},20250101120000")
+    index.write_bytes(gzip.compress(("\n".join(lines)+"\n").encode()))
+    picks = sync.select_core(index,"https://example.org",2021,"20260101000000",baseline=True)
+    assert [r["time"][:6] for r in picks] == ["200407","200407","201802","201807"]
+    assert "2900103" in picks[0]["path"]
