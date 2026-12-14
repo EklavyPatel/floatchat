@@ -27,7 +27,13 @@ BGC = {"DOXY", "CHLA"}
 DOI = "https://doi.org/10.17882/42182"
 METHOD = "floatchat-1"
 DOMAIN = (35, -40, 125, 31)
+# These are sampling windows, not boundaries of entire ocean basins.
+PILOT_REGIONS = {
+    "Bermuda": (-70, 27, -59, 37),
+    "Hawaii": (-165, 15, -150, 27),
+}
 REGIONS = {
+    **PILOT_REGIONS,
     "Arabian Sea": (52, 8, 76, 25),
     "Equatorial Indian Ocean": (45, -5, 100, 5),
     "Bay of Bengal": (80, 7, 98, 24),
@@ -61,7 +67,7 @@ class Polygon(Contract):
             raise ValueError("Use a closed polygon with distinct vertices.")
         edges = list(zip(ring, ring[1:]))
         if any(abs(a[0] - b[0]) > 180 for a, b in edges):
-            raise ValueError("The Indian Ocean explorer supports polygons within one longitude span.")
+            raise ValueError("The explorer supports polygons within one longitude span.")
         if abs(sum(a[0]*b[1] - b[0]*a[1] for a, b in edges)) < 1e-10:
             raise ValueError("Draw a polygon with a nonzero area.")
         for i, (a, b) in enumerate(edges):

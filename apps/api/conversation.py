@@ -15,7 +15,7 @@ LOG=logging.getLogger(__name__)
 MONTHS={name.lower():i for i,name in enumerate(month_name) if name}
 MONTHS.update({name[:3]:i for name,i in list(MONTHS.items())})
 MONTH_PATTERN=r"\b("+"|".join(MONTHS)+r")\b(?:\s+(20\d\d))?"
-REQUEST_SCOPE="I can explore measured temperature, practical salinity, sea pressure, adjusted oxygen or chlorophyll in the loaded Indian Ocean data."
+REQUEST_SCOPE="I can explore measured temperature, practical salinity, sea pressure, adjusted oxygen or chlorophyll in the loaded Argo data."
 
 
 class Chat(Contract):
@@ -32,8 +32,8 @@ class Plan(Contract):
                     "clarify","unsupported"]
     variables: list[Variable]
     periods: list[list[str]]
-    region: Literal["Arabian Sea","Equatorial Indian Ocean","Bay of Bengal"] | None
-    comparison_region: Literal["Arabian Sea","Equatorial Indian Ocean","Bay of Bengal"] | None
+    region: Literal["Arabian Sea","Equatorial Indian Ocean","Bay of Bengal","Bermuda","Hawaii"] | None
+    comparison_region: Literal["Arabian Sea","Equatorial Indian Ocean","Bay of Bengal","Bermuda","Hawaii"] | None
     depth_min: float | None
     depth_max: float | None
     wmo: str | None

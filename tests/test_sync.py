@@ -88,3 +88,15 @@ def test_historical_sampling_is_local_seasonal_and_bounded(tmp_path):
     picks = sync.select_core(index,"https://example.org",2021,"20260101000000",baseline=True)
     assert [r["time"][:6] for r in picks] == ["200407","200407","201802","201807"]
     assert "2900103" in picks[0]["path"]
+
+
+def test_atlantic_and_pacific_pilots_are_july_only(tmp_path):
+    index = tmp_path / "world.gz"
+    lines = ["file,date,latitude,longitude,date_update"]
+    for i,(lat,lon) in enumerate([(32,-64),(21,-158),(45,-64)]):
+        for cycle,month in enumerate(["202307","202308","202407"]):
+            wmo=2901010+i
+            lines.append(f"aoml/{wmo}/profiles/D{wmo}_{cycle:03}.nc,{month}14120000,{lat},{lon},20250101000000")
+    index.write_bytes(gzip.compress(("\n".join(lines)+"\n").encode()))
+    result=sync.select_core(index,"https://example.org",2021,"20260101000000")
+    assert [(s["region"],s["time"][:6]) for s in result]==[("Bermuda","202307"),("Hawaii","202307")]

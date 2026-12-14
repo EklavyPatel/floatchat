@@ -11,7 +11,7 @@ import shutil
 import sys
 import time
 
-from packages.ocean.contracts import REGIONS
+from packages.ocean.contracts import PILOT_REGIONS, REGIONS
 from packages.ocean.science import distance_km
 from . import pipeline as p
 
@@ -25,6 +25,7 @@ def select_core(index, base, since, cutoff, *, baseline=False):
     """Annual regional coverage plus bounded monthly samples for the research demo."""
     targets = {("Arabian Sea","202301"), ("Arabian Sea","202307"),
                ("Equatorial Indian Ocean","202303")}
+    targets.update((region, "202307") for region in PILOT_REGIONS)
     monthly = {target: {} for target in targets}
     # Last February and July positions of the 2019 demonstration cast series.
     anchors = {"02": (64.173, 15.709), "07": (62.227, 15.541)}
@@ -67,6 +68,8 @@ def select_core(index, base, since, cutoff, *, baseline=False):
                             relative = "dac/" + path
                             monthly[target][wmo] = (rank,dict(path=relative,url=f"{base}/{relative}",
                                 time=stamp,update=row.get("date_update") or stamp,region=region))
+                    if region in PILOT_REGIONS:
+                        break
                     key = (region, stamp[:4])
                     if key not in picks or (stamp, path) > (picks[key]["time"], picks[key]["path"][4:]):
                         relative = "dac/" + path
@@ -130,7 +133,7 @@ def update(root, since):
     return p.ingest(list(files.values()), root=root, strict=True, parent=active,
                     selection=f"Retained history plus newest indexed core file per year and region since {since} "
                               "(Arabian Sea, Bay of Bengal, equatorial Indian Ocean) with up to four floats "
-                              "per targeted 2023 month where covered (Arabian Sea Jan and Jul, equatorial Mar) "
+                              "per targeted 2023 month where covered (Arabian Sea Jan and Jul, equatorial Mar, Bermuda and Hawaii Jul) "
                               "and up to two nearby floats per February and July in 2004–2018 for 2019 comparisons")
 
 

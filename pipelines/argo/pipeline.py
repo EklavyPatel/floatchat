@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, build_opener
 
 from db.store import SnapshotMissing, engine, records, readings, snapshot, publish
-from packages.ocean.contracts import BGC, DOMAIN, METHOD
+from packages.ocean.contracts import BGC, DOMAIN, METHOD, PILOT_REGIONS
 from packages.ocean.science import select_value
 from .fixture import create_fixture
 from .netcdf import clean, item, number, parse, read
@@ -216,7 +216,8 @@ def ingest(files, fixture=False, root=Path("data"), strict=False, *, replace_act
         try:
             if not 0 < path.stat().st_size <= MAX_FILE or digest(path) != source["sha256"]:
                 raise ValueError("Source bytes differ from the manifest or exceed the limit")
-            incoming = list(parse(path, source, fixture=fixture))
+            bounds = PILOT_REGIONS.get(source.get("region"), DOMAIN)
+            incoming = list(parse(path, source, bounds=bounds, fixture=fixture))
             if parent and not incoming:
                 raise ValueError("No in-domain profiles in a scheduled source")
             source["update"] = max((p["source_update"] for p in incoming), default=source.get("update",""))
@@ -262,7 +263,9 @@ def ingest(files, fixture=False, root=Path("data"), strict=False, *, replace_act
                     coverage[p["time"][:7]].add(p["id"])
     worthwhile = sorted((k for k,v in coverage.items() if len(v)>=2))
     dates = sorted(p["time"] for p in dataset)
-    m = dict(revision=revision, fixture=fixture, published=now(), method=METHOD, bounds=list(DOMAIN),
+    windows = [DOMAIN] + [PILOT_REGIONS[s["region"]] for s in source_list if s.get("region") in PILOT_REGIONS]
+    extent = [op(w[i] for w in windows) for i,op in enumerate((min,min,max,max))]
+    m = dict(revision=revision, fixture=fixture, published=now(), method=METHOD, bounds=extent,
              selection=selection or "Bounded GDAC files or explicit local directory", dates=[dates[0],dates[-1]],
              profiles=len(dataset), floats=len({p["wmo"] for p in dataset}), variables={k:len(v) for k,v in usable.items()},
              arabian_months=worthwhile, argo_source=not fixture, measurements=sum(len(p["observations"]) for p in dataset),

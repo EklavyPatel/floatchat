@@ -5,14 +5,39 @@ on:
     branches: [main]
     paths: [.github/workflows/argo.yml, pipelines/argo/sync.py]
   schedule:
-    - cron: '37 3 * * *'
+    - cron: '37 3 * * *'  # 09:07 IST
+    - cron: '17 11 * * *' # 16:47 IST, recovery if the morning publication did not succeed
 permissions: {}
 concurrency:
   group: argo-publication
   cancel-in-progress: false
 jobs:
-  sync:
+  check:
     if: github.ref == 'refs/heads/main' && vars.ARGO_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      refresh: ${{ steps.gate.outputs.refresh }}
+    steps:
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          refresh=true
+          if [[ "$SCHEDULE" == "17 11 * * *" ]]; then
+            day=$(date -u +%F)
+            # A successful scheduled run earlier today completed both jobs.
+            if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/argo.yml/runs?event=schedule&status=success&created=$day" --jq '.total_count' | grep -Eq '^[1-9][0-9]*$'; then
+              refresh=false
+            fi
+          fi
+          echo "refresh=$refresh" >> "$GITHUB_OUTPUT"
+          echo "Refresh requested: $refresh" >> "$GITHUB_STEP_SUMMARY"
+  sync:
+    needs: check
+    if: needs.check.outputs.refresh == 'true'
     permissions:
       contents: read
       id-token: write
