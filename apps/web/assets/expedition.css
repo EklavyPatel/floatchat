@@ -101,3 +101,16 @@ body:has(#expedition[open]){overflow:hidden}
  #expedition.present .x-columns{font-size:17px;max-width:1500px;margin:auto}
  #expedition.present #brief-chart{max-height:46vh}
 }
+#mission{background:linear-gradient(110deg,#093965,#065d70);color:white;display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;padding:12px 15px;margin-top:10px;font-size:14px;text-align:left;border:1px solid #35879d;border-radius:13px}
+#mission span:first-child{color:#68f2d1;font-size:22px}
+#mission span+span{flex:1}
+#mission small{color:#bdebe8;font-weight:400;margin-top:4px;font-size:11px}
+#mission:hover{filter:brightness(1.16)}
+#mission:disabled{opacity:.6}
+.connected-model:before{content:"";display:inline-block;border-radius:100%;background:#12bc90;width:7px;height:7px;margin-right:5px}
+#ai-note,#expedition #ready-note{background:#0b323c;color:#c5eee4;border:1px solid #20515b;border-radius:12px;margin:10px 0;padding:12px}
+#ai-note #note-result:empty{display:none}
+#expedition #request-note{background:#a3f9de;color:#052331}
+#ai-notice{line-height:1.4;font-size:10px}
+.conversation-body:has(.message) #mission{display:none}
+#report-pdf:not([href]){opacity:.65;pointer-events:none}

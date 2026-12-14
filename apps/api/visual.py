@@ -15,10 +15,12 @@ class ObservationChoice(Contract):
 
 async def explain(result,question="Explain this chart"):
     counts=result["counts"]
-    details=f"{counts['profiles']} profiles from {counts['floats']} floats contribute to this result. "
+    details=f"Profiles: {counts['profiles']} · Floats: {counts['floats']}. "
     from apps.api.briefing import CONTEXT, finding
     if counts["rows"] and len(result["units"])==1:
         details += finding(result)+" "+CONTEXT[result["filters"]["variable"]]+" This selection cannot establish a cause. "
+    if len(result["groups"])==2:
+        details+="A = "+result["groups"][0]["label"]+". B = "+result["groups"][1]["label"]+". "
     choices={
         "coverage":"Open a depth bin to inspect its contributors. "+ " ".join(result["warnings"]),
         "units":"The horizontal scale uses "+(", ".join(result["units"]) or "the selected variable’s units")+".",

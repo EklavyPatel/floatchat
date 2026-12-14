@@ -37,7 +37,7 @@ export function voiceInput(){
     try{input.start();current=input;}catch{input.onerror();}
   };
 }
-export function expedition({api,active,track}){
+export function expedition({api,active,track,hasAI}){
   const modal=$('expedition');
   const text=(id,value)=>{$(id).textContent=value;};
   const spinner=$('dive-state'),picker=$('cast'),parameter=$('cast-type'),slider=$('dive-slider');
@@ -139,7 +139,38 @@ export function expedition({api,active,track}){
     modal.scrollTop=0;
     if(!science&&window.speechSynthesis)speechSynthesis.cancel();
   }
-  async function open(science=false,id){
+  let noteRequest=0;
+  async function researchNote(){
+    const job=++noteRequest;
+    const current=a;
+    $('request-note').disabled=true;
+    $('report-pdf').removeAttribute('href');
+    text('report-pdf','Preparing PDF…');
+    $('ready-note').hidden=false;
+    text('note-result','Checking depth bands and evidence…');
+    text('ready-note','Preparing the research note…');
+    try{
+      const note=await api('/api/v1/analyses/'+a.id+'/insight',{body:{}});
+      if(job!==noteRequest||current!==a)return;
+      text('note-result',note.provider+' · '+note.observation+' '+note.next_step);
+      const verified=note.provider==='Gemini';
+      text('ready-note',verified?'Gemini note included in Research PDF. See Ocean scientist.':'Data-only PDF ready. Gemini is unavailable.');
+      text('request-note',verified?'✓ Included in research PDF':'Retry Gemini');
+      $('request-note').disabled=verified;
+    }catch{
+      if(job!==noteRequest)return;
+      text('note-result','Note unavailable. The calculated report is still available.');
+      text('ready-note','Data-only report ready.');
+      $('request-note').disabled=false;
+    }finally{
+      if(job===noteRequest){
+        $('report-pdf').href='/api/v1/analyses/'+a.id+'/export?format=pdf';
+        text('report-pdf','↓ Research PDF');
+      }
+    }
+  }
+  $('request-note').onclick=researchNote;
+  async function open(science=false,id,prepare=false){
     a=active();
     if(!a?.counts.rows||a.units.length!==1)return;
     profiles=[...a.profiles].sort((a,b)=>a.time.localeCompare(b.time));
@@ -154,7 +185,15 @@ export function expedition({api,active,track}){
     $('brief-chart').removeAttribute('src');
     $('report-pdf').href='/api/v1/analyses/'+a.id+'/export?format=pdf';
     const current=a;
+    noteRequest++;
+    $('ai-note').hidden=!hasAI();
+    $('ready-note').hidden=true;
+    $('request-note').disabled=false;
+    text('request-note','✦ Add Gemini research note');
+    text('note-result','');
+    text('report-pdf','↓ Research PDF');
     modal.showModal();
+    if(prepare&&hasAI())researchNote();
     camera=diveCamera($('deep-scene'),i=>{stop();select(i);});
     view(science);
     try{

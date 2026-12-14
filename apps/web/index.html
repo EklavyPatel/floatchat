@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f3f6f5">
   <script src="/assets/theme.js"></script>
-  <title>FloatChat · Argo Ocean Explorer</title>
+  <title>FloatChat · Conversational Ocean Intelligence</title>
   <link rel="stylesheet" href="/assets/style.css?v=6">
   <link rel="stylesheet" href="/assets/region3d.css?v=3">
   <link rel="stylesheet" href="/assets/research.css">
   <link rel="stylesheet" href="/assets/theme.css">
   <link rel="stylesheet" href="/assets/workspace.css">
   <script type="module" src="/assets/workspace.js"></script>
-  <script type="module" src="/assets/start.js?v=9"></script>
+  <script type="module" src="/assets/start.js?v=10"></script>
   <link rel="stylesheet" href="/assets/expedition.css">
 </head>
 <body>
@@ -41,6 +41,7 @@
           <h3>Try a question</h3>
         </section>
         <section class="suggestions" id="suggestions" aria-label="Example questions"></section>
+        <button id="mission" type="button" disabled><span>✦</span><span>Run research demo<small>Compare · Dive · Prepare PDF</small></span>↗</button>
         <button type="button" id="start-tour" class="ghost" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>Take a guided tour</button>
         <div id="messages" aria-live="polite"></div>
       </div>
@@ -49,7 +50,7 @@
         <textarea id="question" rows="2" maxlength="1500" placeholder="Ask about temperature, salinity…" required></textarea>
         <div class="composer-actions"><select id="language" aria-label="Question language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select><button id="mic" type="button" title="Dictate using your browser speech service">Voice</button><span id="voice-feedback" role="status"></span><button id="cancel" type="button" class="ghost" hidden>Cancel</button><button id="send" type="submit" class="primary icon" aria-label="Send question" title="Send question">↑</button></div>
       </form>
-      <footer id="sidebar-credit">Argo GDAC &nbsp; · &nbsp; Inspired by SIH25040</footer>
+      <footer id="sidebar-credit"><span id="ai-notice">Argo GDAC · Inspired by SIH25040</span></footer>
     </aside>
     <section id="instrument" aria-label="Observation explorer">
       <div id="map-wrap" data-projection="map">
@@ -137,7 +138,7 @@
           <small>ARGO  /  FULL PROFILE</small>
           <h2 id="depth-now"></h2>
           <strong id="readout"></strong>
-          <p id="depth-note"></p><p id="review-jump" hidden></p>
+          <p id="ready-note" role="status" hidden></p><p id="depth-note"></p><p id="review-jump" hidden></p>
           <p>Drag to orbit. Select a dot or slide through accepted levels, including depths outside your chart.</p>
           <h3>At this level</h3>
           <dl><dt>Temperature</dt><dd id="metric-TEMP"></dd><dt>Salinity</dt><dd id="metric-PSAL"></dd><dt>Pressure</dt><dd id="metric-PRES"></dd><dt>Oxygen</dt><dd id="metric-DOXY"></dd><dt>Chlorophyll</dt><dd id="metric-CHLA"></dd></dl>
@@ -161,7 +162,10 @@
           <button id="listen">Listen / Stop</button><span id="audio-notice" role="status"></span>
         </div>
         <div class="x-columns">
-          <article><small>01  /  OBSERVATIONS</small><h2>What did the floats measure?</h2><p id="group-key"></p><p id="findings"></p>
+          <article><small>01  /  OBSERVATIONS</small><h2>What did the floats measure?</h2><div id="ai-note" hidden>
+              <button id="request-note">✦ Add Gemini research note</button>
+              <p id="note-result" role="status"></p>
+            </div><p id="group-key"></p><p id="findings"></p>
             <img alt="Median by depth with sparse samples shown as hollow circles" id="brief-chart">
             <p id="method-note"></p>
           </article>

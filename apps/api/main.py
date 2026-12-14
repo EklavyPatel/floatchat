@@ -118,6 +118,8 @@ def create_app(db=None, planner=None):
     session_url=os.getenv("ANALYSIS_DATABASE_URL")
     session_db=engine(url=session_url) if session_url else db if db.dialect.name=="sqlite" else None
     analyses=SavedAnalyses(session_db)
+    # Access is checked against the live session before lookup, including on export.
+    research_notes=OrderedDict()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -321,6 +323,26 @@ def create_app(db=None, planner=None):
         summary,rows=analyses.get(request.state.owner,uid,db)
         return briefing(db,summary,rows)
 
+    @app.post("/api/v1/analyses/{uid}/insight")
+    async def insight(request:Request,uid:str):
+        from apps.api.briefing import research_note
+        owner=request.state.owner
+        analyses.rate(owner)
+        summary,rows=await run_in_threadpool(analyses.get,owner,uid,db)
+        if not rows or len(summary["units"])!=1:
+            raise ValueError("Choose one unit and at least one accepted reading.")
+        cached=research_notes.get(uid)
+        if cached:
+            return cached
+        if gemini.provider()!="Gemini":
+            raise HTTPException(503,"Gemini is unavailable. The calculated report is still available.")
+        note=await research_note(summary)
+        if note["provider"]=="Gemini":
+            research_notes[uid]=note
+            if len(research_notes)>200:
+                research_notes.popitem(last=False)
+        return note
+
     @app.get("/api/v1/analyses/{uid}/export")
     def download(request:Request,uid:str,utc_day:date|None=None,format:Literal["csv","tsv","netcdf","summary","recipe","png","pdf"]="csv",
                  profile_id:str|None=None,bin:int|None=Query(None,ge=0,le=499),group:int|None=Query(None,ge=0,le=1)):
@@ -331,7 +353,7 @@ def create_app(db=None, planner=None):
                 raise HTTPException(422,"Reports cover the full analysis.")
             from apps.api.briefing import briefing,report
             analyses.rate(request.state.owner)
-            content=report(summary,briefing(db,summary,rows))
+            content=report(summary,briefing(db,summary,rows),research_notes.get(uid))
             mime,name="application/pdf","floatchat-research.pdf"
         elif format=="png":
             from packages.ocean.chart_png import plot_png
@@ -380,8 +402,6 @@ def create_app(db=None, planner=None):
                 if provider=="Gemini":
                     if plan.action not in ("clarify","unsupported","explain"):
                         apply(plan,current,default)
-                    if plan.action in ("unsupported","explain"):
-                        plan=plan.model_copy(update={"question":None})
             except Exception as exc:
                 LOGGER.warning("planning_fallback request=%s error=%s",request.state.request_id,type(exc).__name__)
                 plan=limited_plan(chat.message,current,today)
@@ -446,6 +466,9 @@ def create_app(db=None, planner=None):
                 if result["filters"]["variable"] in {"DOXY","CHLA"}:
                     part+=" This variable requires adjusted values, accepted QC and declared units."
             parts.append(part)
+        if results[0]["counts"]["rows"] and len(results[0]["units"])==1:
+            from apps.api.briefing import finding
+            parts.append(finding(results[0]))
         return dict(base,status="complete" if any(r["counts"]["rows"] for r in results) else "no_data",
                     message=" ".join(parts),analysis=results[0],alternatives=results[1:],transport=transport)
 

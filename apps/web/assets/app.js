@@ -1,4 +1,4 @@
-import {expedition,voiceInput,summaryHindi} from './expedition.js';
+import {expedition,voiceInput,summaryHindi} from './expedition.js?v=2';
 let openExpedition,trackTimer;
 import {count,shortDate,reading,note,profileGuide,compareGuide,timeGuide,sourcesGuide,temperatureJump} from './readings.js?v=8';
 import {researchLab} from './research.js';
@@ -149,6 +149,7 @@ function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegio
   clearInterval(trackTimer);
   state.active=result;
   $('dive-launch').disabled=$('scientist').disabled=!result.counts.rows||result.units.length!==1;
+  $('mission').disabled=false;
   $('start-tour').disabled=!result.counts.rows||result.units.length!==1;
   state.lab={};
   state.table={offset:0,sort:'time',descending:false};
@@ -200,6 +201,10 @@ async function chat(message,opts={}) {
   if(!question)return;
   if(!opts.silent)addMessage(question,'user');
   $('question').value='';
+  const ai=state.catalog?.provider==='Gemini';
+  const dive=/\b(dive|underwater|ocean x-ray)\b/i.test(question);
+  const pdf=/\b(pdf|report)\b/i.test(question);
+  const explain=/^(why |interpret this|explain these results|what changed|explain this chart)/i.test(question);
   if(state.active&&/[अ-ह]/u.test(question)){
     const key=question.trim().replace(/[।?!.,]/g,'');
     if(/^(चार्ट समझाओ|समझाओ|इस चार्ट को समझाओ|सारांश)$/.test(key)&&!$('scientist').disabled){
@@ -207,10 +212,14 @@ async function chat(message,opts={}) {
       return;
     }
     const command={'लवणता':'salinity','तापमान':'temperature','दबाव':'pressure','ऑक्सीजन':'oxygen'}[key.replace(/^(अब |यहाँ )/,'').replace(/ दिखा(ओ|इए)$/,'')];
-    if(!command){addMessage('इसी क्षेत्र के लिए “तापमान दिखाओ”, “लवणता दिखाओ”, “दबाव दिखाओ” या “चार्ट समझाओ” लिखें।');return;}
-    question='Now show '+command+' for the same area';
+    if(!command&&!ai){addMessage('इसी क्षेत्र के लिए “तापमान दिखाओ”, “लवणता दिखाओ”, “दबाव दिखाओ” या “चार्ट समझाओ” लिखें।');return;}
+    if(command)question='Now show '+command+' for the same area';
   }
-  if(state.active&&!$('scientist').disabled&&/^(why |interpret this|explain these results|what changed)/i.test(question)){
+  if((dive||pdf)&&state.active&&!$('scientist').disabled&&/^(?:take me underwater|dive|open ocean x-ray|(?:generate |make |download )?(?:a |the )?(?:research )?(?:report|pdf))(?: for (?:this|these) (?:chart|results))?[.!]?$/i.test(question)){
+    addMessage('Opening the current profile and research tools. Use Research PDF to save the report.');
+    openExpedition(!dive,undefined,pdf);return;
+  }
+  if(!ai&&state.active&&!$('scientist').disabled&&explain&&!/^explain this chart/i.test(question)){
     const a=state.active;
     const note=addMessage('Checking the current analysis…');
     try{
@@ -223,15 +232,15 @@ async function chat(message,opts={}) {
     }catch(e){note.textContent=e.message;}
     return;
   }
-  if(state.active&&/\b(soil|sediments?|seabed|seafloor|sea floor|clay|silt)\b/i.test(question)){
+  if(!dive&&state.active&&/\b(soil|sediments?|seabed|seafloor|sea floor|clay|silt)\b/i.test(question)){
     addMessage('Argo profiles sample seawater. For marine soil, explore a separate drill core at Site U1456 in the Arabian Sea. Its layers describe that site only.', 'assistant','IODP Expedition 355',[['Explore the core',()=>openLab(2)]]);
     openLab(2);
     return;
   }
-  const pending=addMessage('Interpreting the question…');
+  const pending=addMessage(ai?'Checking your question against Argo data…':'Interpreting the question…');
   const [gen,signal]=requestStatus('Interpreting question and checking coverage…');
   const context=currentFilters();
-  const useContext=state.active?.id!==state.initial?.id||/\b(here|now|same|this chart)\b/i.test(question);
+  const useContext=explain||state.active?.id!==state.initial?.id||/\b(here|now|same|this chart)\b/i.test(question);
   try{
     const result=await api(API+'/chat',{body:{message:question,analysis_id:useContext?state.active?.id:null,
       context:useContext?context:null,point:state.selection,confirm_region:Boolean(opts.confirm),
@@ -254,6 +263,10 @@ async function chat(message,opts={}) {
       }
     }
     if(result.status==='no_data'&&state.initial)options.push(['Use the covered demo periods',()=>search(state.initial.filters)]);
+    if(result.status==='explain'&&state.active&&!$('scientist').disabled){
+      const active=state.active;
+      options.push(['Inspect evidence',()=>{if(active!==state.active)setAnalysis(active);openExpedition(true);}]);
+    }
     const reply=addMessage(result.message,'assistant',meta,options);
     if(result.status==='explain'&&result.sources?.length){
       const source=result.sources[0];
@@ -285,6 +298,8 @@ async function chat(message,opts={}) {
           setMobile('results');switchTab(preferRegion?'region':a.filters.view);
           $('results').scrollIntoView({block:'start'});
         }));
+        sample.append(btn('Dive into profile',()=>{if(a!==state.active)setAnalysis(a);openExpedition(false);}),
+          btn('Research PDF',()=>{if(a!==state.active)setAnalysis(a);openExpedition(true,undefined,true);}));
         reply.append(sample);
         $('conversation-body').scrollTop=$('conversation-body').scrollHeight;
       }
@@ -293,6 +308,7 @@ async function chat(message,opts={}) {
       alternatives.replaceChildren(...[result.analysis,...state.alternatives].map(a=>
         btn(variableName(a.filters.variable)+' · '+a.counts.profiles+' profiles',()=>setAnalysis(a))));
       if(innerWidth<=720)setMobile('results');
+      if((dive||pdf)&&a.counts.rows&&a.units.length===1)openExpedition(!dive,undefined,pdf);
       if(preferRegion&&a.counts.rows)$('results').scrollIntoView({block:'nearest'});
     }else if(result.nearest){
       showNearest(result.nearest);
@@ -917,7 +933,8 @@ function resizer() {
   };
 }
 function wire(){
-  openExpedition=expedition({api,active:()=>state.active,track:replayTrack});
+  openExpedition=expedition({api,active:()=>state.active,track:replayTrack,hasAI:()=>state.catalog?.provider==='Gemini'});
+  $('mission').onclick=()=>chat(state.catalog.prompts[0]+'. Explain the difference, take me underwater and prepare a research PDF.');
   voiceInput();
   $('language').onchange=()=>{
     const hi=$('language').value==='hi-IN';
@@ -1077,20 +1094,25 @@ function archiveTools(catalog,overview){
 }
 
 async function boot(){
+  const loading=api(API+'/catalog').then(value=>({value}),error=>({error}));
   coast=await fetch('/assets/land.json').then(r=>r.json()).catch(()=>[]);
   map=oceanMap($('map'),$('globe-imagery'),coast,{inspect,cluster,edit:mapEdit,add:mapAdd,nearest:near,
     projection:projectionChanged,camera:cameraChanged});
   wire();
-  const catalog=await api(API+'/catalog');
-  const overview=await api(API+'/positions?'+urlOptions({snapshot:catalog.snapshot.revision}));
+  const loaded=await loading;
+  if(loaded.error)throw loaded.error;
+  const catalog=loaded.value;
+  const positions=api(API+'/positions?'+urlOptions({snapshot:catalog.snapshot.revision}));
   state.catalog=catalog;
-  state.points=overview.positions;
-  updateMap();
   const s=catalog.snapshot;
   $('dataset-title').textContent=s.fixture?'Synthetic fixture':'Argo GDAC archive';
   $('freshness').textContent=`${s.dates[0].slice(0,10)} to ${s.dates[1].slice(0,10)} · imported ${s.published.slice(0,10)}`;
   $('mode-badge').hidden=!s.fixture;$('mode-badge').textContent='Synthetic fixture';
-  $('provider').textContent=catalog.provider==='limited'?'Limited mode · offline planner':'OpenAI configured';
+  $('provider').textContent=catalog.provider==='limited'?'Limited mode · offline planner':catalog.provider+' · Argo data';
+  if(catalog.provider==='Gemini'){
+    $('ai-notice').textContent='Gemini processes questions and chart context. Avoid private data.';
+    $('provider').classList.add('connected-model');
+  }
   $('variable').append(...Object.entries(catalog.variables).map(([key,v])=>new Option(v.name+(v.available?'':' · unavailable'),key)));
   $('area-b').append(...Object.keys(catalog.regions).map(name=>new Option(name,name)));
   $('float-options').append(...[...new Set(state.points.map(p=>p.wmo))].sort().map(wmo=>new Option(wmo,wmo)));
@@ -1105,7 +1127,9 @@ async function boot(){
     return button;
   }));
   setFieldValues(catalog.default);
-  await search(catalog.default,{record:false,initial:true,mobile:false});
+  const [overview]=await Promise.all([positions,search(catalog.default,{record:false,initial:true,mobile:false})]);
+  state.points=overview.positions;
+  updateMap();
   archiveTools(catalog,overview);
 }
 await boot();

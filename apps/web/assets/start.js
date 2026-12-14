@@ -4,9 +4,9 @@ function report(message) {
   banner.querySelector('span').textContent = message;
   banner.hidden = false;
 }
-const timer = setTimeout(() => report('Loading is taking longer than usual. Check that FloatChat is still running.'), 15000);
+const timer = setTimeout(() => report('Waiting for the ocean service. The first connection can take a minute.'), 15000);
 try {
-  await import('./app.js?v=9');
+  await import('./app.js?v=10');
   banner.hidden = true;
 } catch (error) {
   console.error('FloatChat startup failed', error);
