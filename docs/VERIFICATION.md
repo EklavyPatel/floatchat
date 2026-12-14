@@ -1,5 +1,14 @@
 # Acceptance and delivery record
 
+## Production check on 14 December 2026
+
+The Vercel site and Render backend served the Gemini research demo. A February and July 2019 Arabian Sea comparison to 500 m returned 239 accepted temperatures across six profiles from one float. The salinity follow-up returned 236 readings. Gemini also processed a chart. During the guided demo the selected 25–50 m medians were 25.211 °C and 28.261 °C. The observed difference of +3.050 °C cannot establish a regional trend. The same session downloaded a three-page PDF with HTTP 200.
+
+The Supabase snapshot argo-7454cb1fa171 included 351 profiles from 36 floats with gaps between August 2005 and December 2026. The [historical checks](EXPEDITION.md#historical-questions) use that snapshot. Earlier no-data tests below refer to the local dataset.
+
+Local verification included 57 passing Python tests, 13 deselected tests, two passing Node gateway tests and Docker Compose configuration validation. The public walkthrough was separate from the automated suite.
+
+
 | SIH25040 outcome | Implementation | Verification |
 | --- | --- | --- |
 | Ingest and explore ocean observations | Bounded GDAC discovery and refresh, genuine offline archive, transactional SQLAlchemy import and Alembic revisions | Clean SQLite migrations, repeat import, revised record replacement and corrupt-input preservation passed. Six values and their QC and pressure fields were checked across two original profiles. Live GDAC mirror access was blocked by DNS. |

@@ -28,6 +28,22 @@ You can also bring Argo NetCDF files into a local folder and use its path:
 
 [Official Argo GDAC data access](https://argo.ucsd.edu/data/data-from-gdacs/) · [Public AWS GDAC mirror](https://registry.opendata.aws/argo-gdac-marinedata/)
 
+## Gemini on Render or locally
+
+Set `GEMINI_API_KEY` only in the Render web service environment. The cloud build installs google-genai. The default `GEMINI_MODEL` is `gemini-3.1-flash-lite`. Keep all credentials out of Vercel, browser code and `.env.example`.
+
+For Docker Compose, put the key and `FLOATCHAT_BUILD_TARGET=integrations` in the ignored `.env` file and run `make up`. For a local shell after `make setup`, run the following in Bash. Enter the key at the hidden prompt. Plain `make demo` reads the process environment.
+
+```bash
+.venv/bin/python -m pip install 'google-genai>=1.62,<3'
+read -rsp 'Gemini key ' GEMINI_API_KEY
+export GEMINI_API_KEY
+make demo
+unset GEMINI_API_KEY
+```
+
+Gemini takes priority if both providers are configured. Questions, selected context and requested chart images can reach the provider. Avoid sensitive inputs. A configured label indicates key presence. Check the actual note in Ocean scientist to confirm a working request. The process permits up to 12 Gemini requests per minute. When the provider is unavailable, supported queries can use local parsing and the PDF can still contain the data analysis.
+
 ## Optional OpenAI, Chroma and HTTP MCP
 
 Copy `.env.example` to `.env` for Compose environment settings. Keep live secrets out of the repository and shell history. Set `FLOATCHAT_BUILD_TARGET=integrations`, `OPENAI_API_KEY` and optionally `OPENAI_MODEL`. The pinned extensions provide the OpenAI SDK, Python MCP SDK, Chroma client, sentence-transformer model runtime, GSW, xarray and netCDF4. The extra packages and image pull require connectivity.

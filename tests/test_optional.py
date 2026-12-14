@@ -35,8 +35,8 @@ def test_postgis(tmp_path,monkeypatch):
 
 @pytest.mark.live
 def test_live_provider():
-    if not os.getenv("OPENAI_API_KEY"):
-        pytest.skip("Set OPENAI_API_KEY to run a billed request")
+    if not (os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")):
+        pytest.skip("Set GEMINI_API_KEY or OPENAI_API_KEY to run a live provider request")
     from apps.api.conversation import provider_plan
     from datetime import date
 

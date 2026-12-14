@@ -13,7 +13,10 @@
 - [x] **K · Automatic GDAC updates.** Retain archived observations, add bounded recent and historical imports, and show coverage by month.
 - [x] **L · Dark mode.** Theme controls, charts and mobile verification.
 - [x] **M · Demo workspace.** Globe controls, assistant, result layouts, presentation view and responsive checks.
-- [ ] **Live services.** OpenAI requires an API key and provider access. Chroma and the private HTTP MCP stack require the integration image and model cache. Docker daemon access was denied in this environment, leaving live PostGIS and proxy checks open.
+- [x] **N · Production data.** Verified Supabase snapshot argo-7454cb1fa171 on Render, including the January and July 2023 Arabian Sea and March 2023 equatorial searches.
+- [x] **O · Gemini.** Verified live planning, salinity follow-up, chart interpretation and server-validated research notes.
+- [x] **P · Research demo.** Verified the Vercel demo with Ocean X-Ray, Ocean scientist and a three-page PDF. See [verification](docs/VERIFICATION.md).
+- [ ] **Optional integrations.** OpenAI remains untested. Chroma and the private HTTP MCP stack require the integration image and model cache. Docker daemon access was denied in this environment, leaving live PostGIS and proxy checks open.
 - [x] **Remote dataset refresh.** The first GitHub Actions import verified 18 additional GDAC files. This core selection does not establish adjusted BGC or complete 2023 coverage.
 
 The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overlays. The offline persistence mode uses SQLite, classic NetCDF uses SciPy, and the offline depth formula is checked against TEOS-10 reference output. The [verification record](docs/VERIFICATION.md) describes verified and pending modes.

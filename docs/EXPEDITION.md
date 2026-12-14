@@ -2,11 +2,15 @@
 
 ## A 90-second walkthrough
 
-1. **0–15 seconds**. Start on the globe. Highlight the date range and the February and July 2019 chips. These six profiles come from one float.
+1. **0–15 seconds**. Choose **Run research demo** on the globe. Wait for the research note status in Ocean X-Ray. Highlight the date range and the February and July 2019 chips. These six profiles come from one float.
 2. **15–35 seconds**. Choose Ocean X-Ray → Present → Dive. Pause at a level and change Temperature to Salinity. The level slider follows actual samples from a full profile. Selecting the zero-metre temperature in the first profile reveals a value that warrants review even though its QC flag is good.
 3. **35–50 seconds**. Drag to rotate and choose Show seabed. Point out the gap between the cast and the independent relief grid. No Argo measurements are filled in below the final sample.
 4. **50–70 seconds**. Choose Ocean scientist. Discuss the 0–25 m median difference and why a single float cannot establish a regional trend. Switch Student mode off to see the historical screening method. Try the Hindi summary.
 5. **70–90 seconds**. Download Research PDF. Close the explorer and choose Latest to see recent coverage. Open a new profile to check whether satellite context is available. Restore previous returns to the demo.
+
+## Historical questions
+
+For snapshot `argo-7454cb1fa171`, Arabian Sea temperature in January and July 2023 returned 1,693 readings from eight profiles and 1,362 from six profiles respectively. Equatorial Indian Ocean salinity in March 2023 returned 500 readings from two profiles. These are samples at different depths and positions. Compare matching depth bands and check the float counts before interpreting changes. Later refreshes may change the counts.
 
 ## Scope
 

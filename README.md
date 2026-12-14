@@ -58,7 +58,7 @@ The bundled offline revision is **`argo-4ad69e5d0574`** with **295 profiles from
 
 ### Model and retrieval
 
-Without an API key, the assistant displays **Limited mode**. It parses supported starter questions, date and depth filters, named regions, float IDs and simple follow-ups. It executes the same read-only MCP analysis tools used with the provider. The project includes optional OpenAI structured planning and a chart-image explanation. To enable it locally after installing the optional dependencies, export `OPENAI_API_KEY` from your shell before running `make demo`. See [integration setup](docs/DEPLOYMENT.md).
+Without an API key, the assistant displays **Limited mode**. It parses supported starter questions, date and depth filters, named regions, float IDs and simple follow-ups. It executes the same read-only MCP analysis tools used with the provider. The [public demo](https://floatchat-ocean-nine.vercel.app/) uses Gemini for structured planning, chart interpretation and research notes. Choose **Run research demo** to compare two periods, open Ocean X-Ray and prepare a PDF. The server calculates the numbers and checks the observation selected by Gemini. OpenAI remains an optional planner. See [integration setup](docs/DEPLOYMENT.md).
 
 ### Data and tests
 
