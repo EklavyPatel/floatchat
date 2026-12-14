@@ -19,7 +19,7 @@ def test_workspace(size):
         page=browser.new_page(viewport={"width":size[0],"height":size[1]},accept_downloads=True)
         errors=[]
         page.on("pageerror",lambda error:errors.append(str(error)))
-        page.goto(BASE,wait_until="domcontentloaded")
+        page.goto(BASE+"#workspace",wait_until="domcontentloaded")
         expect(page.locator("#result-title")).to_have_text("Temperature",timeout=20000)
         assert page.locator("body").evaluate("e=>e.scrollWidth")<=size[0]
         expect(page.get_by_role("button",name="↓ Export")).to_be_enabled()
@@ -59,7 +59,7 @@ def test_readable_results():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("CHROME_EXECUTABLE"))
         page = browser.new_page()
-        page.goto(BASE)
+        page.goto(BASE+"#workspace")
         expect(page.locator(".reading-stats select")).to_be_visible(timeout=20000)
         page.locator(".reading-stats select").select_option("3")
         expect(page.locator(".evidence h3")).to_contain_text("75–100 m")
@@ -87,7 +87,7 @@ def test_saved_theme_and_chart_state():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("CHROME_EXECUTABLE"))
         page = browser.new_page(color_scheme="dark")
-        page.goto(BASE)
+        page.goto(BASE+"#workspace")
         toggle = page.get_by_role("button", name="Dark mode")
         expect(toggle).to_have_attribute("aria-pressed", "true")
         expect(page.locator(".reading-stats select")).to_be_visible(timeout=20000)
@@ -113,7 +113,7 @@ def test_guided_workspace(width):
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.getenv("CHROME_EXECUTABLE"))
         page = browser.new_page(viewport={"width":width, "height":844})
-        page.goto(BASE)
+        page.goto(BASE+"#workspace")
         expect(page.locator("#start-tour")).to_be_enabled(timeout=20000)
         page.locator("#focus-map").press("Enter")
         expect(page.locator("#map-wrap")).to_have_css("height","844px")

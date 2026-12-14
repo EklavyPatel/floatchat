@@ -23,7 +23,7 @@ def test_expedition(tmp_path):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME_EXECUTABLE"))
         page = browser.new_page(viewport={"width": 1440, "height": 900})
-        page.goto(os.getenv("FLOATCHAT_TEST_URL", "http://127.0.0.1:8050"))
+        page.goto(os.getenv("FLOATCHAT_TEST_URL", "http://127.0.0.1:8050")+"#workspace")
         page.locator("#dive-launch").click(timeout=60000)
         expect(page.locator("#deep-scene")).to_be_visible()
         page.locator("#cast-type").select_option("PSAL")

@@ -2,9 +2,13 @@
 
 [Open the public demo](https://floatchat-ocean-nine.vercel.app/) · [Hosting and daily imports](docs/HOSTING.md)
 
-Explore real Indian Ocean Argo profiles on a satellite globe, compare sampled depths in 3D and trace every result to its NetCDF source. FloatChat was inspired by SIH25040 from MoES and INCOIS. It is an independent project.
+Explore Indian Ocean Argo profiles and July 2023 samples near Bermuda and Hawaii on a satellite globe, compare sampled depths in 3D and trace every result to its NetCDF source. FloatChat was inspired by SIH25040 from MoES and INCOIS. It is an independent project.
 
 Choose **Ocean X-Ray** below the map to dive through a full profile. **Scientist** explains the active analysis, checks historical coverage and exports a PDF. See the [90-second demo and scientific methods](docs/EXPEDITION.md).
+
+[Open the cinematic comparison](https://floatchat-ocean-nine.vercel.app/#story) or [skip to the workspace](https://floatchat-ocean-nine.vercel.app/#workspace). In the workspace choose **Bermuda vs Hawaii** to compare two bounded sampling windows for July 2023. Use **Data sources → Where does my data go?** to inspect the storage and AI workflow.
+
+For a standalone demo after local data setup, run `.venv/bin/python -m scripts.build_story`. Open `docs/hackathon/ocean-story.html` directly. The story uses six fixed profiles of WMO 2902269 and works without the API. Chat and new searches require the workspace.
 
 ## Launch locally
 
@@ -26,7 +30,7 @@ Open **http://127.0.0.1:8050**. `make demo` migrates SQLite, imports the bundled
 
 ### Hosted observations
 
-[Daily GDAC imports](https://github.com/EklavyPatel/floatchat/actions/workflows/argo.yml) select one indexed core file per region and year since 2021, retaining past imports. The first cloud release, `argo-a260ae63ad82`, includes 327 profiles from 23 floats through 13 December 2026. This is a sparse selection. Check [the active snapshot](https://floatchat-ocean-nine.vercel.app/api/v1/catalog) for current coverage. Open the newest month to inspect recent readings. The default comparison uses earlier dates with overlapping samples.
+[Daily GDAC imports](https://github.com/EklavyPatel/floatchat/actions/workflows/argo.yml) select one indexed core file per Indian Ocean region and year since 2021, retaining past imports and bounded study samples. The first cloud release, `argo-a260ae63ad82`, includes 327 profiles from 23 floats through 13 December 2026. This is a sparse selection. Check [the active snapshot](https://floatchat-ocean-nine.vercel.app/api/v1/catalog) for current coverage. Open the newest month to inspect recent readings. The default comparison uses earlier dates with overlapping samples.
 
 ### Rolling archive on Linux
 

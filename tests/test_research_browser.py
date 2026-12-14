@@ -9,7 +9,7 @@ def test_research_browser(tmp_path):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME_EXECUTABLE"))
         page = browser.new_page()
-        page.goto(os.getenv("FLOATCHAT_TEST_URL", "http://127.0.0.1:8050"))
+        page.goto(os.getenv("FLOATCHAT_TEST_URL", "http://127.0.0.1:8050")+"#workspace")
         expect(page.locator("#export")).to_be_enabled(timeout=30000)
         page.locator('[data-tab="research"]').click()
         lab = page.locator(".research-lab")

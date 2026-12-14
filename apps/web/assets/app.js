@@ -38,7 +38,7 @@ function link(label,url,className='') {
 async function api(path,{body,method,signal}={}) {
   const response=await fetch(path,{method:method||(body?'POST':'GET'),signal,
     headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
-  if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.message||`Request failed (${response.status}).`);}
+  if(!response.ok){const err=await response.json().catch(()=>({}));throw Object.assign(new Error(err.message||`Request failed (${response.status}).`),{status:response.status});}
   return response.status===204?null:response.json();
 }
 function addMessage(text,kind='assistant',meta='',actions=[]) {
@@ -89,7 +89,7 @@ function projectionChanged(view,available){
   $('flat-view').setAttribute('aria-pressed',String(!globe));
   $('world-view').hidden=!globe;
   $('map').setAttribute('aria-label',globe?'3D satellite globe with reported Argo positions. Use arrow keys to rotate.':
-    'Indian Ocean map with reported Argo positions. Use arrow keys to pan.');
+    'Ocean map with reported Argo positions. Use arrow keys to pan.');
   const attribution=$('map-attribution');
   attribution.textContent=globe?'NASA Blue Marble · historical imagery':'Natural Earth · coastline';
   attribution.href=globe?'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/':'https://www.naturalearthdata.com/';
@@ -148,6 +148,7 @@ function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegio
     state.previousTab=state.tab;
   }
   clearInterval(trackTimer);
+  const western=state.active?.profiles.some(p=>p.lon<0);
   state.active=result;
   $('dive-launch').disabled=$('scientist').disabled=!result.counts.rows||result.units.length!==1;
   $('mission').disabled=false;
@@ -168,7 +169,7 @@ function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegio
   const keys=document.querySelectorAll('.map-key span');
   keys[1].hidden=result.groups.length<2;
   result.groups.forEach((g,i)=>{
-    keys[i].lastChild.textContent=g.label.length<=18?g.label:'Group '+(i?'B':'A');
+    keys[i].lastChild.textContent=g.label.length<=24?g.label:'Group '+(i?'B':'A');
     keys[i].title=g.label;
   });
   $('coverage').textContent=`${count(snap.floats,'float')} · ${count(snap.profiles,'profile')} in archive`;
@@ -177,6 +178,9 @@ function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegio
   $('warnings').replaceChildren(...result.warnings.map(m=>make('p',m)));
   alert();
   chips();updateMap();switchTab(state.tab);
+  if(result.profiles.length&&(result.profiles.every(p=>p.lon<0)||western&&result.profiles.every(p=>p.lon>=0))){
+    map.fit(result.profiles.map(p=>[p.lon,p.lat]));
+  }
 }
 async function search(filters,options={}) {
   const [gen,signal]=requestStatus('Querying verified observations…');
@@ -749,7 +753,12 @@ async function renderSources(gen) {
     const meta=await api(endpoint('/methods'));
     if(gen!==renderNumber)return;
     const content=make('div','','prose');
-    content.append(sourcesGuide(meta),make('h3','How the readings were checked'),
+    const privacy=make('details','','reading-details');
+    privacy.append(make('summary','Where does my data go?'),
+      make('p','The hosted app serves the interface from Vercel. Render queries a temporary SQLite database. The project bundles sample files, and cloud imports store NetCDF files in private Supabase Storage with a PostgreSQL catalog.'),
+      make('p','The conversation is visible in this browser tab. The server saves filters and analysis summaries for session access, which expires after one hour. New analysis clears the current session. Files you download stay on your device.'),
+      make('p','When enabled, the AI provider receives questions and selected context such as filters, evidence or a chart. Voice input can send audio to your browser’s speech service. Avoid entering private information. External services have their own retention policies.'));
+    content.append(sourcesGuide(meta),privacy,make('h3','How the readings were checked'),
       make('p','Location, time, pressure and the measured variable must all have quality flag 1 (good). '+
         (meta.filters.qc==='delayed'?'Only delayed-mode observations are included.':'Real-time mode R uses raw readings. Modes A and D use adjusted values.')),
       make('p','Depth is calculated using water pressure and latitude. For each depth range we take the middle reading in each profile, then the middle of those profile values.'));
@@ -1102,8 +1111,18 @@ function archiveTools(catalog,overview){
   recent.onclick=()=>show(latest);
 }
 
+async function loadCatalog(){
+  for(let attempt=0;attempt<3;attempt++){
+    try{return await api(API+'/catalog',{signal:AbortSignal.timeout(57000)});}
+    catch(error){
+      if(attempt===2||error.status&&![502,503,504].includes(error.status))throw error;
+      $('story-status').textContent='Reconnecting · saved story available';
+      await new Promise(resolve=>setTimeout(resolve,1500*(attempt+1)));
+    }
+  }
+}
 async function boot(){
-  const loading=api(API+'/catalog').then(value=>({value}),error=>({error}));
+  const loading=loadCatalog().then(value=>({value}),error=>({error}));
   coast=await fetch('/assets/land.json').then(r=>r.json()).catch(()=>[]);
   map=oceanMap($('map'),$('globe-imagery'),coast,{inspect,cluster,edit:mapEdit,add:mapAdd,nearest:near,
     projection:projectionChanged,camera:cameraChanged});
@@ -1124,7 +1143,7 @@ async function boot(){
   }
   $('variable').append(...Object.entries(catalog.variables).map(([key,v])=>new Option(v.name+(v.available?'':' · unavailable'),key)));
   $('area-b').append(...Object.keys(catalog.regions).map(name=>new Option(name,name)));
-  $('float-options').append(...[...new Set(state.points.map(p=>p.wmo))].sort().map(wmo=>new Option(wmo,wmo)));
+
   $('suggestions').replaceChildren(...catalog.prompts.map((question,i)=>{
     const button=btn('',()=>chat(question),'');
     button.setAttribute('aria-label',question);
@@ -1138,6 +1157,26 @@ async function boot(){
   setFieldValues(catalog.default);
   const [overview]=await Promise.all([positions,search(catalog.default,{record:false,initial:true,mobile:false})]);
   state.points=overview.positions;
+  $('float-options').append(...[...new Set(state.points.map(p=>p.wmo))].sort().map(wmo=>new Option(wmo,wmo)));
+  const sites=['Bermuda','Hawaii'];
+  if(sites.every(name=>{
+    const bounds=catalog.regions[name];
+    if(!bounds)return false;
+    const [w,s,e,n]=bounds;
+    return state.points.some(p=>p.time.startsWith('2023-07')&&p.lon>=w&&p.lon<=e&&p.lat>=s&&p.lat<=n);
+  })){
+    $('ocean-pair').hidden=false;
+    $('ocean-pair').onclick=async()=>{
+      const area=name=>areaGeometry(rectangle(...catalog.regions[name]));
+      const period=monthPeriod('2023-07');
+      const [a,b]=sites;
+      resetDrawing();state.selection=null;
+      await search({variable:'TEMP',area:area(a),snapshot:catalog.snapshot.revision,
+        periods:[{...period,label:a+' · July 2023'},{...period,area:area(b),label:b+' · July 2023'}],
+        depth_min:0,depth_max:500,bin_m:25,view:'compare'});
+
+    };
+  }
   updateMap();
   archiveTools(catalog,overview);
 }

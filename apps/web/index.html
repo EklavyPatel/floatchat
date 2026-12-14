@@ -12,17 +12,54 @@
   <link rel="stylesheet" href="/assets/theme.css">
   <link rel="stylesheet" href="/assets/workspace.css">
   <script type="module" src="/assets/workspace.js"></script>
-  <script type="module" src="/assets/start.js?v=11"></script>
+  <script type="module" src="/assets/start.js?v=12"></script>
   <link rel="stylesheet" href="/assets/expedition.css?v=3">
+<link rel="stylesheet" href="/assets/story.css">
+  <script type="module" src="/assets/story.js"></script>
 </head>
 <body>
+<dialog id="story" aria-label="FloatChat Arabian Sea story">
+  <header><div class="story-brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path d="M2 15 Q10 5 20 12 T38 11 M2 23 Q10 13 20 20 T38 19 M2 31 Q10 21 20 28 T38 27" fill="none" stroke="#63f6db" stroke-width="3"/></svg>FloatChat</div>
+  <span id="story-status" role="status">Connecting to workspace…</span><button data-enter>Workspace ↗</button></header>
+  <div id="story-home">
+    <div id="story-planet" aria-hidden="true"><canvas id="story-earth"></canvas>
+      <div id="cast-pin"><i></i><div>WMO 2902269<small>15.541° N &nbsp; 62.227° E</small></div></div>
+    </div>
+    <section class="story-intro">
+      <div class="story-kicker">ARGO &nbsp; / &nbsp; ARABIAN SEA &nbsp; • &nbsp; 2019</div>
+      <h1 id="story-heading">Beneath the<br><em>surface.</em></h1>
+      <p>How deep does the difference between February and July go? Follow one float through 500 metres of the Arabian Sea.</p>
+      <div class="story-actions"><button id="story-start" class="story-primary">Explore the depths &nbsp; ↓</button><button data-enter>Ask FloatChat ↗</button></div>
+    </section>
+    <footer><span>01 &nbsp; FLOAT</span><span>06 &nbsp; PROFILES</span><span>20 &nbsp; DEPTH BANDS</span><small>Earth imagery · NASA Blue Marble</small></footer>
+  </div>
+  <div id="story-dive" hidden>
+    <section>
+      <button id="story-back">← Back to Earth</button>
+      <div class="story-kicker">ARABIAN SEA &nbsp; / &nbsp; 2019</div>
+      <h2 id="story-depth"></h2>
+      <div class="story-actions"><button data-series="TEMP" aria-pressed="true">Temperature</button><button data-series="PSAL" aria-pressed="false">Salinity</button></div>
+      <div class="story-values"><div>February<strong id="month-0"></strong><small id="casts-0"></small></div><div>July<strong id="month-1"></strong><small id="casts-1"></small></div></div>
+      <p>July minus February &nbsp; <b id="story-delta"></b></p>
+      <div class="story-controls"><button id="story-play">▶ Play</button><input type="range" id="story-range" min="0" max="19" step="1" value="0" aria-label="Depth band"></div>
+      <small id="story-evidence"></small>
+    </section>
+    <section class="story-figure">
+      <div class="story-kicker">DEPTH &nbsp; / &nbsp; METRES</div>
+      <svg id="story-plot" role="img" viewBox="0 0 416 365"></svg>
+      <p>Each dot is the median of profile medians in a 25 m band. These observations come from one drifting float and cannot establish a regional trend.</p>
+      <small id="story-origin"></small>
+    </section>
+  </div>
+</dialog>
+
   <header class="topbar">
     <div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
       <defs><linearGradient id="logo" x2=".9" y2="1"><stop stop-color="#28ddc8"/><stop offset="1" stop-color="#1666ee"/></linearGradient></defs>
       <rect width="40" height="40" rx="13" fill="url(#logo)"/>
       <path d="M6 17Q12 9 20 14T34 13M6 23Q12 15 20 20T34 19M8 29Q13 22 20 26T32 26" stroke="white" fill="none" stroke-linecap="round" stroke-width="2.6"/>
     </svg><span>FloatChat</span></div>
-    <div class="dataset"><span class="live-dot"></span><div><strong id="dataset-title">Indian Ocean snapshot</strong> <span id="archive-status" role="status"></span><small id="freshness">Loading verified coverage…</small></div></div>
+    <div class="dataset"><span class="live-dot"></span><div><strong id="dataset-title">Argo observations</strong> <span id="archive-status" role="status"></span><small id="freshness">Loading verified coverage…</small></div></div>
     <nav aria-label="Workspace actions">
       <button id="help" class="ghost">Guide</button><button id="sources-top" class="ghost">Data sources</button>
       <button id="reset" class="primary"><span aria-hidden="true">＋</span> New analysis</button>
@@ -42,6 +79,8 @@
         </section>
         <section class="suggestions" id="suggestions" aria-label="Example questions"></section>
         <button id="mission" type="button" disabled><span>✦</span><span>Run research demo<small>Compare · Dive · Prepare PDF</small></span>↗</button>
+        <button type="button" hidden id="ocean-pair" class="secondary">Bermuda vs Hawaii · July 2023</button>
+        <button type="button" id="show-story" class="ghost">◉ &nbsp; Ocean story</button>
         <button type="button" id="start-tour" class="ghost" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>Take a guided tour</button>
         <div id="messages" aria-live="polite"></div>
       </div>
@@ -55,9 +94,9 @@
     <section id="instrument" aria-label="Observation explorer">
       <div id="map-wrap" data-projection="map">
         <canvas id="globe-imagery" hidden aria-hidden="true"></canvas>
-        <svg id="map" role="group" tabindex="0" aria-label="Indian Ocean map with reported Argo positions. Use arrow keys to explore." aria-describedby="map-shortcuts"></svg>
+        <svg id="map" role="group" tabindex="0" aria-label="Ocean map with reported Argo positions. Use arrow keys to explore." aria-describedby="map-shortcuts"></svg>
         <span id="map-shortcuts" class="sr-only">Drag to rotate or pan. Control-scroll, plus, and minus zoom. Home resets to the Indian Ocean.</span>
-      <div class="workspace-heading"><div><button id="expand" class="ghost icon" hidden aria-label="Open conversation">›</button><div><h2>Indian Ocean</h2><p id="coverage">Reading the dataset catalog</p></div></div><span id="mode-badge" class="mode-badge" hidden></span></div>
+      <div class="workspace-heading"><div><button id="expand" class="ghost icon" hidden aria-label="Open conversation">›</button><div><h2>Ocean explorer</h2><p id="coverage">Reading the dataset catalog</p></div></div><span id="mode-badge" class="mode-badge" hidden></span></div>
         <button id="focus-map" title="Expand map" aria-label="Expand map" aria-pressed="false"></button>
         <div class="map-toolbar" aria-label="Map controls">
           <button id="draw-rect" title="Draw rectangle"><span>Draw area</span></button><button id="draw-poly" title="Draw or edit polygon"><span>Polygon</span></button>

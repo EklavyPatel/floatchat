@@ -43,7 +43,7 @@ def apply_coordinates(page, west, south, east, north):
 @pytest.mark.parametrize("size", [(1440, 900), (390, 844)], ids=["desktop", "mobile"])
 def test_3d_globe_and_region_workflow(size):
     with launch_page(size) as (page, errors):
-        page.goto(BASE, wait_until="domcontentloaded")
+        page.goto(BASE+"#workspace", wait_until="domcontentloaded")
         expect(page.locator("#result-title")).to_have_text("Temperature", timeout=20000)
         if size[0] >= 720:
             expect(page.locator("#dataset-title")).to_have_text("Argo GDAC archive")

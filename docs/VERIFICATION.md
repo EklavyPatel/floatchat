@@ -1,5 +1,14 @@
 # Acceptance and delivery record
 
+## International release on 14 December 2026
+
+[Push run 49273077616](https://github.com/EklavyPatel/floatchat/actions/runs/49273077616) published argo-e134fa1a910a with 419 profiles, 66 floats and 234,524 stored measurements. Strict temperature filtering for July 2023 to 500 m returned 2,668 readings in seven profiles near Bermuda and 1,843 in six profiles near Hawaii. Each sample covered four floats. The regions are limited study windows. Avoid whole-basin interpretations.
+
+The hosted story showed +2.697 °C at 0–25 m and +0.447 °C at 475–500 m. Production testing covered the new region comparison, restoring the previous result, the Gemini demo, the flagged sample at 484.564 m, a three-page PDF and the data handling notice. A separate browser test returned HTTP 503 for all three catalog attempts and checked the depth controls at 375 px with reduced motion. A standalone story test recorded zero network requests. No real cold-start guarantee follows from a simulated outage.
+
+The default Python suite passed 61 tests, with 13 deselected. Four language and two gateway tests passed. Check GitHub Actions separately for schedule delivery.
+
+
 ## Phase 5 and 7 production checks on 14 December 2026
 
 Snapshot `argo-172a3de5dccc` held 404 profiles from 57 floats. The July 2019 reference profile was screened at 20 sampled bands each for temperature and practical salinity. The uppermost temperature band matched nine earlier years and 12 floats. The 475–500 m band had a profile median of 12.632 °C against a historical median of 12.321 °C. The robust score of +3.55 crossed the exploratory review threshold. The 3D inspector opened at 484.564 m. No salinity band crossed the threshold. This result concerns one profile in a bounded archive. No adjustment was made for multiple comparisons.

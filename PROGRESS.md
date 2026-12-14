@@ -1,5 +1,16 @@
 # FloatChat milestone checklist
 
+## International demo
+
+- [x] Verified the cloud import and public query for both July 2023 pilot regions.
+- [x] Tested the cinematic story on desktop and mobile, with three simulated catalog failures and with a standalone offline file.
+- [x] Checked the hosted data explanation, keyboard depth control, Gemini research note and PDF export.
+- [x] Prepared a local captioned demo reel and a [classroom protocol](docs/hackathon/Trial.md).
+- [ ] Confirm a GitHub schedule event. The push workflow passed. The backup schedule uses the same scheduler.
+- [ ] Run independent expert review, real-user timing and physical voice testing.
+
+## Original milestones
+
 - [x] **A · Data foundation.** Versioned migrations, bounded Argo import, immutable source manifest, 295 genuine Indian Ocean profiles, profile API and six verified raw-source indices.
 - [x] **B · Interactive explorer.** Offline map, editable geographic and scientific filters, float tracks, inspected readings, server paging and reproducible exports.
 - [x] **C · Conversational analysis in local mode.** Typed plans, contextual follow-ups, clarification, validated queries, private MCP discovery and execution, local attributed retrieval and tested model fallback.
