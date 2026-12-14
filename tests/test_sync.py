@@ -59,3 +59,18 @@ def test_update_retains_real_profiles_and_recovers_from_outage(tmp_path,monkeypa
     assert sync.run(tmp_path,2019,True)>0
     assert json.loads((tmp_path/"sync-status.json").read_text())["state"]=="ok"
     db.dispose()
+
+
+def test_targeted_months_use_distinct_floats_without_overriding_annual_coverage(tmp_path):
+    index=tmp_path/"core.gz"
+    lines=["file,date,latitude,longitude,date_update"]
+    for wmo in range(2900010,2900017):
+        for cycle,month in enumerate(["01","03","07","12"]):
+            lat=0 if month=="03" else 15
+            lines.append(f"csio/{wmo}/profiles/D{wmo}_{cycle:03}.nc,2023{month}15120000,{lat},65,20250101120000")
+    index.write_bytes(gzip.compress(("\n".join(lines)+"\n").encode()))
+    data=sync.select_core(index,"https://example.org",2021,"20260101000000")
+    assert len(data)==len({r["path"] for r in data})==14
+    for month in ["01","03","07"]:
+        assert len({r["path"].split("/")[2] for r in data if r["time"][4:6]==month})==(5 if month=="03" else 4)
+    assert not sync.select_core(index,"https://example.org",2024,"20260101000000")

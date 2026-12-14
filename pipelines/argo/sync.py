@@ -20,7 +20,10 @@ INTERVAL = 24 * 3600
 
 
 def select_core(index, base, since, cutoff):
-    """Choose the latest indexed core profile per region and calendar year."""
+    """Annual regional coverage plus bounded monthly samples for the research demo."""
+    targets = {("Arabian Sea","202301"), ("Arabian Sea","202307"),
+               ("Equatorial Indian Ocean","202303")}
+    monthly = {target: {} for target in targets}
     picks = {}
     with gzip.open(index, "rt", encoding="ascii", errors="replace") as stream:
         for row in csv.DictReader(line for line in stream if not line.startswith("#")):
@@ -36,13 +39,26 @@ def select_core(index, base, since, cutoff):
                 continue
             for region, (w, s, e, n) in REGIONS.items():
                 if w <= x <= e and s <= y <= n:
+                    target = (region, stamp[:6])
+                    if target in monthly:
+                        # No selection on values. Prefer delayed processing, then mid-month.
+                        wmo = path.split("/")[1]
+                        rank = (Path(path).name[0]!="D",abs(int(stamp[6:8])-15),path)
+                        if wmo not in monthly[target] or rank < monthly[target][wmo][0]:
+                            relative = "dac/" + path
+                            monthly[target][wmo] = (rank,dict(path=relative,url=f"{base}/{relative}",
+                                time=stamp,update=row.get("date_update") or stamp,region=region))
                     key = (region, stamp[:4])
                     if key not in picks or (stamp, path) > (picks[key]["time"], picks[key]["path"][4:]):
                         relative = "dac/" + path
                         picks[key] = dict(path=relative, url=f"{base}/{relative}", time=stamp,
                                           update=row.get("date_update") or stamp, region=region)
                     break
-    return [picks[key] for key in sorted(picks)]
+    unique = {picks[key]["path"]:picks[key] for key in sorted(picks)}
+    for target in sorted(monthly):
+        for _,source in sorted(monthly[target].values(), key=lambda pair:pair[0])[:4]:
+            unique[source["path"]] = source
+    return list(unique.values())
 
 
 def preserved(root, active):
@@ -91,7 +107,8 @@ def update(root, since):
         raise ValueError("Archive capacity reached. Increase storage or review archive limits.")
     return p.ingest(list(files.values()), root=root, strict=True, parent=active,
                     selection=f"Retained history plus newest indexed core file per year and region since {since} "
-                              "(Arabian Sea, Bay of Bengal, equatorial Indian Ocean)")
+                              "(Arabian Sea, Bay of Bengal, equatorial Indian Ocean) with up to four floats "
+                              "per targeted 2023 month where covered (Arabian Sea Jan and Jul, equatorial Mar)")
 
 
 def run(root, since, scheduled=False):

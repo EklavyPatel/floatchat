@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/argo.yml]
+    paths: [.github/workflows/argo.yml, pipelines/argo/sync.py]
   schedule:
     - cron: '37 3 * * *'
 permissions: {}
