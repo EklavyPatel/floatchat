@@ -16,6 +16,10 @@
 - [x] **N · Production data.** Verified Supabase snapshot argo-7454cb1fa171 on Render, including the January and July 2023 Arabian Sea and March 2023 equatorial searches.
 - [x] **O · Gemini.** Verified live planning, salinity follow-up, chart interpretation and server-validated research notes.
 - [x] **P · Research demo.** Verified the Vercel demo with Ocean X-Ray, Ocean scientist and a three-page PDF. See [verification](docs/VERIFICATION.md).
+- [x] **Phase 5 · Historical screening.** Published 2004–2018 matching samples. Verified all 20 temperature and salinity bands for the latest demo profile. Confirmed the flagged temperature band opens its original reading in Ocean X-Ray.
+- [x] **Phase 7 · Languages and presentation.** English, Hindi, Gujarati and Tamil commands and measured summaries. Verified a live Gujarati comparison with a Tamil follow-up and checked mobile summary layout.
+- [x] **Phase 7 · Voice controls.** Tested standard and prefixed recognition interfaces, review before sending, denied access, missing voices, language selection and cancellation with simulated speech interfaces.
+- [ ] **Device verification.** Check actual microphone recognition and audible output on physical devices across browsers. The connected headless browser has no installed speech voices.
 - [ ] **Optional integrations.** OpenAI remains untested. Chroma and the private HTTP MCP stack require the integration image and model cache. Docker daemon access was denied in this environment, leaving live PostGIS and proxy checks open.
 - [x] **Remote dataset refresh.** The first GitHub Actions import verified 18 additional GDAC files. This core selection does not establish adjusted BGC or complete 2023 coverage.
 

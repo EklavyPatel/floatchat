@@ -1,4 +1,5 @@
-import {expedition,voiceInput,summaryHindi} from './expedition.js?v=2';
+import {expedition} from './expedition.js?v=3';
+import {voiceInput,command,localized,languages} from './languages.js';
 let openExpedition,trackTimer;
 import {count,shortDate,reading,note,profileGuide,compareGuide,timeGuide,sourcesGuide,temperatureJump} from './readings.js?v=8';
 import {researchLab} from './research.js';
@@ -205,15 +206,21 @@ async function chat(message,opts={}) {
   const dive=/\b(dive|underwater|ocean x-ray)\b/i.test(question);
   const pdf=/\b(pdf|report)\b/i.test(question);
   const explain=/^(why |interpret this|explain these results|what changed|explain this chart)/i.test(question);
-  if(state.active&&/[अ-ह]/u.test(question)){
-    const key=question.trim().replace(/[।?!.,]/g,'');
-    if(/^(चार्ट समझाओ|समझाओ|इस चार्ट को समझाओ|सारांश)$/.test(key)&&!$('scientist').disabled){
-      addMessage(summaryHindi(state.active),'assistant','Argo · '+state.active.snapshot.revision,[['विवरण',()=>openExpedition(true)]]);
+  const local=command(question);
+  if(local.lang&&state.active){
+    $('language').value=local.lang;
+    $('language').onchange();
+    const t=languages[local.lang];
+    if(local.explain&&!$('scientist').disabled){
+      const selected=state.active;
+      addMessage(localized(selected,local.lang),'assistant','Argo · '+selected.snapshot.revision,[[t.detail,()=>{
+        if(selected!==state.active)setAnalysis(selected);
+        openExpedition(true);
+      }]]);
       return;
     }
-    const command={'लवणता':'salinity','तापमान':'temperature','दबाव':'pressure','ऑक्सीजन':'oxygen'}[key.replace(/^(अब |यहाँ )/,'').replace(/ दिखा(ओ|इए)$/,'')];
-    if(!command&&!ai){addMessage('इसी क्षेत्र के लिए “तापमान दिखाओ”, “लवणता दिखाओ”, “दबाव दिखाओ” या “चार्ट समझाओ” लिखें।');return;}
-    if(command)question='Now show '+command+' for the same area';
+    if(!local.variable&&!ai){addMessage(t.terms.join(' · ')+' · '+t.explain[0]);return;}
+    if(local.variable)question='Now show '+local.variable+' for the same area';
   }
   if((dive||pdf)&&state.active&&!$('scientist').disabled&&/^(?:take me underwater|dive|open ocean x-ray|(?:generate |make |download )?(?:a |the )?(?:research )?(?:report|pdf))(?: for (?:this|these) (?:chart|results))?[.!]?$/i.test(question)){
     addMessage('Opening the current profile and research tools. Use Research PDF to save the report.');
@@ -267,7 +274,8 @@ async function chat(message,opts={}) {
       const active=state.active;
       options.push(['Inspect evidence',()=>{if(active!==state.active)setAnalysis(active);openExpedition(true);}]);
     }
-    const reply=addMessage(result.message,'assistant',meta,options);
+    const summary=localized(result.analysis,$('language').value);
+    const reply=addMessage(summary?summary+'\n'+result.message:result.message,'assistant',meta,options);
     if(result.status==='explain'&&result.sources?.length){
       const source=result.sources[0];
       reply.append(link(source.title,source.url));
@@ -937,10 +945,11 @@ function wire(){
   $('mission').onclick=()=>chat(state.catalog.prompts[0]+'. Explain the difference, take me underwater and prepare a research PDF.');
   voiceInput();
   $('language').onchange=()=>{
-    const hi=$('language').value==='hi-IN';
-    $('question').placeholder=hi?'तापमान दिखाओ · चार्ट समझाओ':'Ask about the ocean data…';
-    $('question').lang=hi?'hi':'en';
+    const lang=$('language').value,t=languages[lang];
+    $('question').placeholder=t?t.terms[0]+' · '+t.terms[1]+' · '+t.explain[0]:'Ask about the ocean data…';
+    $('question').lang=lang;
   };
+  $('language').onchange();
   $('filters-toggle').onclick=()=>{
     const show=$('filters-drawer').hidden;
     $('filters-drawer').hidden=!show;$('filters-toggle').setAttribute('aria-expanded',String(show));

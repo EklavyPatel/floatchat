@@ -1,44 +1,14 @@
+import {showHistory} from './history.js';
+import {audioControls,localized,languages} from './languages.js';
 import {temperatureJump} from './readings.js?v=8';
 import {diveCamera} from './dive.js';
 
 const $=id=>document.getElementById(id);
 const names={TEMP:'Temperature',PSAL:'Salinity',PRES:'Pressure',DOXY:'Oxygen',CHLA:'Chlorophyll'};
-const hindi={TEMP:'तापमान',PSAL:'लवणता',PRES:'दबाव',DOXY:'ऑक्सीजन',CHLA:'क्लोरोफिल'};
 const pretty=n=>Number(n.toFixed(3)).toString();
-const speakable=()=>Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
-function speech(text,lang){
-  if(!speakable())return;
-  speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);
-  utterance.lang=lang;
-  utterance.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))$('audio-notice').textContent='Speech unavailable. Check installed voices.';};
-  speechSynthesis.speak(utterance);
-}
-export function summaryHindi(a){
-  const parts=a.groups.map(g=>{
-    const b=g.bins[0];
-    return g.label+' · '+(b?b.min+' से '+b.max+' मीटर पर '+hindi[a.filters.variable]+' का माध्यक '+pretty(b.median)+' '+a.units[0]+' है।':'कोई माप उपलब्ध नहीं है।');
-  });
-  return parts.join(' ')+' कुल '+a.counts.profiles+' प्रोफ़ाइल और '+a.counts.floats+' फ़्लोट। सीमित माप से किसी बदलाव का कारण सिद्ध नहीं होता।';
-}
-export function voiceInput(){
-  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const mic=$('mic'),status=$('voice-feedback');
-  if(!Recognition){mic.hidden=true;return;}
-  let current;
-  mic.onclick=()=>{
-    if(current){current.stop();return;}
-    const input=new Recognition();
-    input.lang=$('language').value;
-    input.onstart=()=>{mic.textContent='Stop';status.textContent='Listening…';};
-    input.onresult=e=>{$('question').value=e.results[0][0].transcript;status.textContent='Review before sending.';};
-    input.onerror=()=>{status.textContent='Voice input unavailable. Type your question.';};
-    input.onend=()=>{mic.textContent='Voice';current=null;if(status.textContent==='Listening…')status.textContent='';};
-    try{input.start();current=input;}catch{input.onerror();}
-  };
-}
 export function expedition({api,active,track,hasAI}){
-  const modal=$('expedition');
+  const modal=$('expedition'),stopAudio=audioControls();
+  let inspectBand;
   const text=(id,value)=>{$(id).textContent=value;};
   const spinner=$('dive-state'),picker=$('cast'),parameter=$('cast-type'),slider=$('dive-slider');
   let a,profiles,hit,rows=[],camera,terrain,full=false,index=0,timer,request=0,report;
@@ -110,24 +80,25 @@ export function expedition({api,active,track,hasAI}){
       parameter.value=hit.variables.includes(a.filters.variable)?a.filters.variable:hit.variables[0];
       spinner.hidden=true;$('dive-live').hidden=false;
       variable();
+      if(inspectBand){
+        const {low,high}=inspectBand;
+        const n=rows.findIndex(r=>r.depth_m>=low&&(r.depth_m<high||(high===a.filters.depth_max&&r.depth_m===high)));
+        if(n>=0)select(n);
+        inspectBand=null;
+      }
     }catch(e){if(seq===request)spinner.textContent=e.message;}
   }
   function displayBrief(){
     if(!report)return;
-    const student=$('simple-mode').checked,hi=$('brief-language').value==='hi-IN';
-    const h=report.history;
-    text('findings',hi?summaryHindi(a):report.finding);
-    text('mechanism',hi?'गहराई और स्थान के साथ समुद्री परिस्थितियाँ बदल सकती हैं। यहाँ केवल दर्ज किए गए माप दिखाए गए हैं।':report.context);
+    const student=$('simple-mode').checked,lang=$('brief-language').value;
+    stopAudio();
+    $('findings').lang=$('mechanism').lang=lang;
+    text('findings',localized(a,lang)||report.finding);
+    text('mechanism',languages[lang]?.context||report.context);
     text('limits',report.caution);
     text('method-note',student?'Each profile gets one vote in a depth band. The middle of those values is the median. A float can report many profiles.':
       'Median of profile medians · '+a.filters.bin_m+' m bins · '+a.filters.qc+' QC · '+a.depth_engine+' · '+snap());
-    text('screen-title',({insufficient:'Insufficient baseline',review:'Review this observation',within:'Below review threshold'})[h.status]);
-    text('screen-value',h.date+' · WMO '+h.wmo+' · '+h.low+'–'+h.high+' m · '+pretty(h.target)+' '+a.units[0]);
-    text('screen-info',Object.keys(h.years).length+' earlier years · '+h.floats+' floats · same calendar month within 150 km. '+
-      (h.status==='insufficient'?'Screening needs five years, three floats and nonzero variation.':'Historical median '+pretty(h.baseline)+' · difference '+pretty(h.delta)+' '+a.units[0]+' · robust score '+pretty(h.score)+'.'));
-    text('annual-values',Object.entries(h.years).map(([y,v])=>y+' · '+pretty(v)+' '+a.units[0]).join('   /   '));
     $('research-notes').hidden=student;
-    $('listen').disabled=!speakable();
   }
   function view(science){
     $('dive-panel').hidden=science;$('brief-panel').hidden=!science;
@@ -137,7 +108,7 @@ export function expedition({api,active,track,hasAI}){
     if(science&&!$('brief-chart').hasAttribute('src'))$('brief-chart').src='/api/v1/analyses/'+a.id+'/export?format=png';
     if(!science&&!hit)load();
     modal.scrollTop=0;
-    if(!science&&window.speechSynthesis)speechSynthesis.cancel();
+    if(!science)stopAudio();
   }
   let noteRequest=0;
   async function researchNote(){
@@ -174,7 +145,7 @@ export function expedition({api,active,track,hasAI}){
     a=active();
     if(!a?.counts.rows||a.units.length!==1)return;
     profiles=[...a.profiles].sort((a,b)=>a.time.localeCompare(b.time));
-    hit=report=null;
+    hit=report=inspectBand=null;
     picker.replaceChildren(...profiles.map(p=>new Option(p.time.slice(0,10)+' · '+p.wmo+' / '+p.cycle,p.id)));
     picker.value=profiles.find(p=>p.id===id)?.id||profiles[0].id;
     $('brief-language').value=$('language').value;
@@ -200,6 +171,7 @@ export function expedition({api,active,track,hasAI}){
       const result=await api('/api/v1/analyses/'+a.id+'/briefing');
       if(a!==current||!modal.open)return;
       report=result;
+      showHistory(report,a.units[0]);
       $('brief-state').hidden=true;$('brief-live').hidden=false;
       displayBrief();
     }catch(e){if(a===current)text('brief-state',e.message);}
@@ -216,12 +188,8 @@ export function expedition({api,active,track,hasAI}){
   $('dive-tab').onclick=()=>view(false);
   $('brief-tab').onclick=()=>view(true);
   $('simple-mode').onchange=$('brief-language').onchange=displayBrief;
-  $('listen').onclick=()=>{
-    if(speechSynthesis.speaking){speechSynthesis.cancel();return;}
-    speech($('findings').innerText+' '+$('mechanism').innerText,$('brief-language').value);
-  };
   $('cast-track').onclick=()=>{if(hit){modal.close();track(hit.profile.wmo);}};
-  $('inspect-screen').onclick=()=>{picker.value=report.history.profile;hit=null;view(false);};
+  $('inspect-screen').onclick=()=>{inspectBand=report.bands?.[$('band-check').selectedIndex]||report.history;picker.value=inspectBand.profile;hit=null;view(false);};
   $('extent-dive').onclick=()=>{full=!full;setExtent();select(index);};
   $('reset-dive').onclick=()=>camera.reset();
   $('near-dive').onclick=()=>camera.zoom(.15);
@@ -241,7 +209,7 @@ export function expedition({api,active,track,hasAI}){
   picker.onchange=load;parameter.onchange=variable;
   slider.oninput=()=>{stop();select(slider.valueAsNumber);};
   modal.addEventListener('close',()=>{
-    request++;stop();presentation(false);camera.close();if(window.speechSynthesis)speechSynthesis.cancel();
+    request++;stop();presentation(false);camera.close();stopAudio();
   });
   return open;
 }

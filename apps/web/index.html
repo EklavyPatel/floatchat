@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="/assets/theme.css">
   <link rel="stylesheet" href="/assets/workspace.css">
   <script type="module" src="/assets/workspace.js"></script>
-  <script type="module" src="/assets/start.js?v=10"></script>
-  <link rel="stylesheet" href="/assets/expedition.css">
+  <script type="module" src="/assets/start.js?v=11"></script>
+  <link rel="stylesheet" href="/assets/expedition.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -48,7 +48,7 @@
       <form id="ask">
         <label class="sr-only" for="question">Ask about the ocean</label>
         <textarea id="question" rows="2" maxlength="1500" placeholder="Ask about temperature, salinity…" required></textarea>
-        <div class="composer-actions"><select id="language" aria-label="Question language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select><button id="mic" type="button" title="Dictate using your browser speech service">Voice</button><span id="voice-feedback" role="status"></span><button id="cancel" type="button" class="ghost" hidden>Cancel</button><button id="send" type="submit" class="primary icon" aria-label="Send question" title="Send question">↑</button></div>
+        <div class="composer-actions"><select id="language" aria-label="Question language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="gu-IN">ગુજરાતી</option><option value="ta-IN">தமிழ்</option></select><button id="mic" type="button" title="Dictate using your browser speech service">Voice</button><span id="voice-feedback" role="status"></span><button id="cancel" type="button" class="ghost" hidden>Cancel</button><button id="send" type="submit" class="primary icon" aria-label="Send question" title="Send question">↑</button></div>
       </form>
       <footer id="sidebar-credit"><span id="ai-notice">Argo GDAC · Inspired by SIH25040</span></footer>
     </aside>
@@ -158,7 +158,7 @@
       <div id="brief-live">
         <div class="x-menu"><span id="brief-counts"></span>
           <label><input type="checkbox" id="simple-mode" checked> Student mode</label>
-          <select id="brief-language" aria-label="Summary language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select>
+          <select id="brief-language" aria-label="Summary language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="gu-IN">ગુજરાતી</option><option value="ta-IN">தமிழ்</option></select>
           <button id="listen">Listen / Stop</button><span id="audio-notice" role="status"></span>
         </div>
         <div class="x-columns">
@@ -170,11 +170,13 @@
             <p id="method-note"></p>
           </article>
           <article><small>02  /  INTERPRETATION</small><h2>What could explain it?</h2><p id="mechanism"></p><p id="limits"></p>
-            <small>03  /  HISTORICAL CHECK</small><h2 id="screen-title"></h2><p id="screen-value"></p><p id="screen-info"></p>
-            <div id="research-notes"><p id="annual-values"></p><p>Newest contributing profile, shallowest observed band. Each year gets one vote using its median of profile medians. Review threshold |z| ≥ 3.5, using 1.4826 × median absolute deviation. Exploratory only.</p></div>
+            <small>03  /  HISTORICAL CHECK</small>
+            <p id="band-summary"></p><label>Depth band <select id="band-check"></select></label>
+            <h2 id="screen-title"></h2><p id="screen-value"></p><p id="screen-info"></p><div id="annual-plot"></div>
+            <div id="research-notes"><p id="annual-values"></p><p>Newest contributing profile, selected band. Each year gets one vote using its median of profile medians. Review threshold |z| ≥ 3.5, using 1.4826 × median absolute deviation. Exploratory only.</p></div>
             <button id="inspect-screen">Inspect screened profile →</button>
             <p><a href="https://doi.org/10.17882/42182" rel="noopener" target="_blank">Argo data ↗</a> · <a href="https://www.teos-10.org/pubs/gsw/html/gsw_z_from_p.html" target="_blank" rel="noopener">Depth method ↗</a> · <a href="https://oceanservice.noaa.gov/facts/thermocline.html" target="_blank" rel="noopener">Ocean layers ↗</a></p>
-            <p>Calculated from the active analysis. The PDF covers the complete selection.</p>
+            <p>Calculated from the active analysis. The PDF summarizes all bands and details the shallowest one.</p>
           </article>
         </div>
       </div>

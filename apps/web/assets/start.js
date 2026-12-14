@@ -6,7 +6,7 @@ function report(message) {
 }
 const timer = setTimeout(() => report('Waiting for the ocean service. The first connection can take a minute.'), 15000);
 try {
-  await import('./app.js?v=10');
+  await import('./app.js?v=11');
   banner.hidden = true;
 } catch (error) {
   console.error('FloatChat startup failed', error);

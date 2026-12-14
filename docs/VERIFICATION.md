@@ -1,6 +1,14 @@
 # Acceptance and delivery record
 
-## Production check on 14 December 2026
+## Phase 5 and 7 production checks on 14 December 2026
+
+Snapshot `argo-172a3de5dccc` held 404 profiles from 57 floats. The July 2019 reference profile was screened at 20 sampled bands each for temperature and practical salinity. The uppermost temperature band matched nine earlier years and 12 floats. The 475–500 m band had a profile median of 12.632 °C against a historical median of 12.321 °C. The robust score of +3.55 crossed the exploratory review threshold. The 3D inspector opened at 484.564 m. No salinity band crossed the threshold. This result concerns one profile in a bounded archive. No adjustment was made for multiple comparisons.
+
+A Gujarati comparison and Tamil follow-up both returned HTTP 200 with Gemini, retaining the six profiles and returning 239 temperature and 236 salinity readings. The deployed UI showed Gujarati, Tamil and Hindi findings and fit the 390 px mobile dialog. A two-page data report downloaded successfully. The default Python suite passed 58 tests with 13 deselected. Four language and speech tests and two gateway tests passed. Run `node tests/languages.test.mjs` and `node tests/bridge.test.cjs` for those checks.
+
+Speech input and output events were simulated in the browser. No physical audio was captured or verified. For device acceptance, select each language, dictate a chart shortcut, verify the editable transcript, submit it, then choose Listen in Ocean scientist. Check that Stop and changing language halt playback. Denying microphone access should preserve typing. Browsers without a recognition interface disable Voice.
+
+## Earlier production check on 14 December 2026
 
 The Vercel site and Render backend served the Gemini research demo. A February and July 2019 Arabian Sea comparison to 500 m returned 239 accepted temperatures across six profiles from one float. The salinity follow-up returned 236 readings. Gemini also processed a chart. During the guided demo the selected 25–50 m medians were 25.211 °C and 28.261 °C. The observed difference of +3.050 °C cannot establish a regional trend. The same session downloaded a three-page PDF with HTTP 200.
 
