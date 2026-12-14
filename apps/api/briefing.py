@@ -70,23 +70,32 @@ def briefing(db, summary, rows):
     f = Filters.model_validate(summary["filters"])
     # Newest contributing profile, shallowest observed bin. Never mix depths or future years.
     focus = max(rows, key=lambda r:(r["time"],r["profile_id"],-r["bin"]))
-    value = median(r["value"] for r in rows if r["profile_id"]==focus["profile_id"] and r["bin"]==focus["bin"])
+    targets = defaultdict(list)
+    for row in rows:
+        if row["profile_id"] == focus["profile_id"]:
+            targets[row["bin"]].append(row["value"])
     rev = summary["snapshot"]["revision"]
     with db.connect() as con:
         peers = {p["id"]:p for p in store.records(con,rev,end=focus["time"][:4])
                  if valid_location(p) and p["time"][5:7]==focus["time"][5:7] and
                  distance_km((p["lon"],p["lat"]),(focus["lon"],focus["lat"]))<=150}
-        samples = defaultdict(list)
+        samples = defaultdict(lambda: defaultdict(list))
         for pid,o in store.readings(con,rev,list(peers),f.variable):
             row,_ = select_value(peers[pid],o,f.qc)
-            if (row and row["unit"]==focus["unit"] and f.depth_min<=row["depth_m"]<=f.depth_max
-                    and evidence_bin(row["depth_m"],f)==focus["bin"]):
-                samples[pid].append(row["value"])
-    history = screen(value,[(peers[k]["time"][:4],peers[k]["wmo"],v) for k,v in samples.items()])
-    lo=f.depth_min + focus["bin"]*f.bin_m
-    history.update(date=focus["time"][:10], wmo=focus["wmo"], low=lo, high=min(f.depth_max,lo+f.bin_m),
-                   profile=focus["profile_id"], contributors=sorted(samples))
-    return dict(finding=finding(summary),context=CONTEXT[f.variable],history=history,
+            if row and row["unit"] == focus["unit"] and f.depth_min <= row["depth_m"] <= f.depth_max:
+                band = evidence_bin(row["depth_m"], f)
+                if band in targets:
+                    samples[band][pid].append(row["value"])
+    bands = []
+    for band, values in sorted(targets.items()):
+        past = samples[band]
+        result = screen(median(values), [(peers[k]["time"][:4], peers[k]["wmo"], v)
+                                         for k, v in past.items()])
+        lo = f.depth_min + band * f.bin_m
+        result.update(date=focus["time"][:10], wmo=focus["wmo"], low=lo, high=min(f.depth_max, lo+f.bin_m),
+                      profile=focus["profile_id"], contributors=sorted(past), observations=len(values))
+        bands.append(result)
+    return dict(finding=finding(summary),context=CONTEXT[f.variable],history=bands[0],bands=bands,
                 caution="Sampling is limited. These profiles cannot establish a cause or regional trend."
                 if any(b["sparse"] for g in summary["groups"] for b in g["bins"])
                 else "These observations alone cannot establish a cause or regional trend.")
@@ -147,7 +156,10 @@ def report(summary, brief, note=None):
                 f"Matched {len(h['years'])} earlier years and {h['floats']} floats within 150 km in the same calendar month.")
     status=("Too little independent coverage or spread to flag an anomaly." if h["status"]=="insufficient" else
             f"Baseline {h['baseline']:.3f}. Robust score {h['score']:+.2f}. "+("Review this observation." if h["status"]=="review" else "Below the review threshold."))
-    y=paragraph(y,status)
+    bands = brief.get("bands", [h])
+    eligible = sum(b["status"] != "insufficient" for b in bands)
+    flagged = sum(b["status"] == "review" for b in bands)
+    y=paragraph(y,status+f" Across this profile, {eligible} of {len(bands)} sampled bands had a baseline and {flagged} warrant review.")
     y=paragraph(y,"Screen uses yearly medians of profile medians, at least five years and three floats. Review when absolute deviation reaches 3.5 times the scaled median absolute deviation. This is an exploratory check.")
     label(76,y,"Sampling and quality",28,teal)
     y=paragraph(y+46,f"QC policy {f['qc']}. Each {f['bin_m']} m band gives each profile one vote. Open circles indicate sparse sampling. Depth method {summary['depth_engine']}.")

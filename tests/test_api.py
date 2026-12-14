@@ -216,6 +216,11 @@ def test_research_brief_and_pdf(client_factory):
             brief=(await c.get(path+"/briefing")).json()
             assert "B minus A" in brief["finding"]
             assert brief["history"]["status"]=="insufficient"
+            assert brief["bands"][0] == brief["history"]
+            assert len(brief["bands"]) > 1
+            for band in brief["bands"]:
+                assert band["observations"] > 0 and band["low"] < band["high"] <= result["filters"]["depth_max"]
+                assert all(y < band["date"][:4] for y in band["years"])
             pdf=await c.get(path+"/export?format=pdf")
             assert pdf.headers["content-type"]=="application/pdf"
             assert pdf.content.startswith(b"%PDF") and b"%%EOF" in pdf.content[-25:]
