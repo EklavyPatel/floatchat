@@ -250,6 +250,7 @@ async function rulePage(){
 const pages={'OceanWatch':()=>dashboard(),'Health':()=>dashboard(true),'Alerts':rulePage};
 async function show(name){
   task?.abort();task=new AbortController();const running=task;
+  $('ow-docs').dataset.docs=({'OceanWatch':'watch','Start here':'start'})[name]||name.toLowerCase();
   tab=name;body.replaceChildren();modal.scrollTop=0;status.textContent='Reading the archive…';
   $('ow-tabs').replaceChildren(...Object.keys(pages).map(key=>{
     const b=button(key,()=>show(key));b.setAttribute('aria-pressed',String(key===name));return b;

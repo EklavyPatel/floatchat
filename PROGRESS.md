@@ -64,3 +64,11 @@ The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overl
 - [x] R · Student and presentation views, Hindi shortcuts and summaries, browser speech controls and mobile layout.
 - [ ] Verify physical microphone capture and Hindi voice output on the demo device. Voice availability depends on the browser.
 - [x] [Demo walkthrough](docs/EXPEDITION.md). Verified production PDF download, seabed view, track replay, speech controls, Hindi salinity follow-up and the insufficient-baseline state.
+
+## Searchable user documentation
+
+- [x] Check the Guide, research tabs, first-use flow and existing archive search.
+- [x] Add plain-language topics, measurement definitions, real examples and troubleshooting.
+- [x] Add searchable Docs, contextual help, keyboard navigation and shortcuts into the workspace.
+- [x] Verify desktop, mobile, offline help, search relevance and existing flows.
+- [ ] Publish the tested release and verify Render.

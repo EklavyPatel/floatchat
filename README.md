@@ -1,6 +1,6 @@
 # FloatChat
 
-[Open FloatChat](https://floatchat-ocean.onrender.com/#start) · [Search profiles](https://floatchat-ocean.onrender.com/#search) · [OceanWatch](https://floatchat-ocean.onrender.com/#watch) · [Surface comparison](https://floatchat-ocean.onrender.com/#surface)
+[Open FloatChat](https://floatchat-ocean.onrender.com/#start) · [Search Docs](https://floatchat-ocean.onrender.com/#docs) · [Search profiles](https://floatchat-ocean.onrender.com/#search) · [OceanWatch](https://floatchat-ocean.onrender.com/#watch) · [Surface comparison](https://floatchat-ocean.onrender.com/#surface)
 
 **Hackfinity27** · [Release checks and limitations](docs/hackfinity27/RELEASE.md) · [Implementation](docs/hackfinity27/REPORT.md) · [Historical demonstration](docs/hackfinity27/DEMO.md) · [Scientific methods](docs/hackfinity27/VALIDATION.md) · [Daily imports](docs/HOSTING.md)
 
@@ -11,6 +11,12 @@ Choose **Ocean X-Ray** below the map to dive through a full profile. **Scientist
 [Open the cinematic comparison](https://floatchat-ocean.onrender.com/#story) or [skip to the workspace](https://floatchat-ocean.onrender.com/#workspace). In the workspace choose **Bermuda vs Hawaii** to compare two bounded sampling windows for July 2023. Use **Data sources → Where does my data go?** to inspect the storage and AI workflow.
 
 For a standalone demo after local data setup, run `.venv/bin/python -m scripts.build_story`. Open `docs/hackathon/ocean-story.html` directly. The story uses six fixed profiles of WMO 2902269 and works without the API. Chat and new searches require the workspace.
+
+## Find help in FloatChat
+
+Choose **Docs** on the homepage, in the workspace or in OceanWatch. The **?** beside a result title or in Ocean X-Ray opens help for that view. Search for a feature, a scientific term or a problem such as “no reading”. Select an article or press Enter for the first match. Close Docs to return to your place. Use **Search** beside Filters for actual ocean measurements.
+
+Share a guide by adding its topic ID to the URL, for example [reading a profile](https://floatchat-ocean.onrender.com/#docs/profile), [oxygen and pH](https://floatchat-ocean.onrender.com/#docs/bgc) or [saving reports](https://floatchat-ocean.onrender.com/#docs/export). The API reference remains at `/docs`. The interface and guides are in English. The question box and spoken summaries support additional languages.
 
 ## Launch locally
 
@@ -79,6 +85,7 @@ Without an API key, the assistant displays **Limited mode**. It parses supported
 | `make refresh YEAR=2023` | Discover, fetch, verify and publish a bounded GDAC snapshot |
 | `make index` | Build revision-specific Chroma retrieval using optional dependencies |
 | `make test` | Run local scientific, ingestion, API, export and MCP tests |
+| `node tests/docs.test.mjs` | Check guide coverage, links, example values and search relevance |
 | `make e2e` | Start the local app and run Playwright, or use `FLOATCHAT_TEST_URL` to test a running instance |
 | `make down` | Stop Compose and preserve database volumes |
 

@@ -858,6 +858,7 @@ async function renderActive() {
 function switchTab(tab) {
   if(tourIndex!==-1)stopTour();
   state.tab=tab;
+  $('view-docs').dataset.docs=tab==='region'?'map':tab==='research'?'lab':tab;
   for(const id of ['export','explain'])$(id).hidden=tab==='research'||(id==='explain'&&!state.active?.counts.rows);
   if(state.active){
     const a=state.active,c=a.counts;
@@ -949,18 +950,6 @@ function tourStep(i){
   $('results').scrollIntoView({block:'start'});
 }
 
-function guide() {
-  const launch=btn('Start guided tour',()=>tourStep(0),'primary');
-  launch.disabled=$('start-tour').disabled;
-  dialog('How to read the observations',launch,
-    make('p','Argo floats periodically surface and report vertical profiles. Opening an observation reveals its WMO ID, cycle, UTC time and source file.'),
-    make('p','Drag the satellite globe to rotate, or use 2D Map for a flat coastline reference. Draw an area or enter coordinates to open a 3D Region, then adjust the horizontal depth slice to inspect accepted readings.'), 
-    make('p','Pressure is measured in dbar. Depth is derived with TEOS-10 from pressure and latitude. Temperature is in situ. Practical salinity uses PSS-78.'),
-    make('p','Strict QC keeps flag 1 for position, time, pressure and the variable. Real-time core readings use raw values; adjusted and delayed modes use adjusted values.'),
-    make('p','Depth-bin curves show medians of profile medians. Open a bin to inspect contributors. A hollow marker indicates sparse coverage; a blank bin indicates no accepted readings.'),
-    link('Argo guidance on profile files','https://argo.ucsd.edu/data/how-to-use-argo-files/'),
-    link('TEOS-10 depth method','https://www.teos-10.org/pubs/gsw/html/gsw_z_from_p.html'));
-}
 function resizer() {
   const handle=$('drawer-handle'),box=$('map-wrap');
   let active;
@@ -1000,7 +989,6 @@ function wire(){
   $('collapse').onclick=()=>{$('workspace').classList.add('collapsed');$('expand').hidden=false;};
   $('expand').onclick=()=>{$('workspace').classList.remove('collapsed');$('expand').hidden=true;};
   $('start-tour').onclick=()=>tourStep(0);
-  $('help').onclick=guide;
   $('sources-top').onclick=()=>{setMobile('data');$('results').scrollIntoView({block:'nearest'});};
   $('reset').onclick=async()=>{
     if(!state.catalog)return;
@@ -1224,6 +1212,21 @@ async function boot(){
     }catch{alert('Research tools could not load. Check your connection.');}
   };
   watch.onclick=()=>launchWatch();
+  import('./docs.js').then(({connectDocs})=>connectDocs({
+    analysis:()=>state.active,
+    watch:launchWatch,
+    openTab(tab){
+      setMobile('results');
+      switchTab(tab);
+      $('results').scrollIntoView({block:'start'});
+    },
+    openLab,
+    ask(){
+      if($('workspace').classList.contains('collapsed'))$('expand').click();
+      setMobile('ask');
+      $('question').focus();
+    }
+  })).catch(()=>alert('Documentation unavailable. Reload to try again.'));
   $('start-research').disabled=false;
   $('start-research').onclick=()=>{$('story').close();launchWatch('Start here');};
   const section={'#watch':'OceanWatch','#upload':'Upload','#surface':'Surface','#start':'Start here','#projects':'Projects'}[location.hash];
