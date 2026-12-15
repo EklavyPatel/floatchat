@@ -1,0 +1,344 @@
+{
+  "endpoint": "https://floatchat-ocean.onrender.com/api/v1/chat",
+  "requested": 6,
+  "attempted": 6,
+  "gemini": 6,
+  "passed": {
+    "plan": 6,
+    "number": 6,
+    "citation": 6
+  },
+  "median_ms": 6169.0,
+  "cases": [
+    {
+      "question": "Median salinity for float 2902269 in the Arabian Sea in February 2019 from 0 to 25 m",
+      "expected": 36.4114990234375,
+      "status": 200,
+      "provider": "Gemini",
+      "ms": 10092,
+      "action": "complete",
+      "revision": "argo-22ddbcc5154f",
+      "variable": "PSAL",
+      "wmo": "2902269",
+      "periods": [
+        [
+          "2019-02-01",
+          "2019-03-01"
+        ]
+      ],
+      "area": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              52,
+              8
+            ],
+            [
+              76,
+              8
+            ],
+            [
+              76,
+              25
+            ],
+            [
+              52,
+              25
+            ],
+            [
+              52,
+              8
+            ]
+          ]
+        ]
+      },
+      "depth": [
+        0,
+        25
+      ],
+      "median": 36.4114990234375,
+      "source": [
+        "dac/incois/2902269/2902269_prof.nc"
+      ],
+      "number": true,
+      "citation": true,
+      "plan": true
+    },
+    {
+      "question": "Median temperature for float 2902269 in the Arabian Sea in March 2019 from 225 to 250 m",
+      "expected": 15.213000297546387,
+      "status": 200,
+      "provider": "Gemini",
+      "ms": 5228,
+      "action": "complete",
+      "revision": "argo-22ddbcc5154f",
+      "variable": "TEMP",
+      "wmo": "2902269",
+      "periods": [
+        [
+          "2019-03-01",
+          "2019-04-01"
+        ]
+      ],
+      "area": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              52,
+              8
+            ],
+            [
+              76,
+              8
+            ],
+            [
+              76,
+              25
+            ],
+            [
+              52,
+              25
+            ],
+            [
+              52,
+              8
+            ]
+          ]
+        ]
+      },
+      "depth": [
+        225,
+        250
+      ],
+      "median": 15.213000297546387,
+      "source": [
+        "dac/incois/2902269/2902269_prof.nc"
+      ],
+      "number": true,
+      "citation": true,
+      "plan": true
+    },
+    {
+      "question": "Median salinity for float 2902269 in the Arabian Sea in July 2019 from 450 to 475 m",
+      "expected": 35.680049896240234,
+      "status": 200,
+      "provider": "Gemini",
+      "ms": 5863,
+      "action": "complete",
+      "revision": "argo-22ddbcc5154f",
+      "variable": "PSAL",
+      "wmo": "2902269",
+      "periods": [
+        [
+          "2019-07-01",
+          "2019-08-01"
+        ]
+      ],
+      "area": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              52,
+              8
+            ],
+            [
+              76,
+              8
+            ],
+            [
+              76,
+              25
+            ],
+            [
+              52,
+              25
+            ],
+            [
+              52,
+              8
+            ]
+          ]
+        ]
+      },
+      "depth": [
+        450,
+        475
+      ],
+      "median": 35.680049896240234,
+      "source": [
+        "dac/incois/2902269/2902269_prof.nc"
+      ],
+      "number": true,
+      "citation": true,
+      "plan": true
+    },
+    {
+      "question": "Median temperature for float 2902269 in the Arabian Sea in February 2019 from 75 to 100 m",
+      "expected": 24.692999839782715,
+      "status": 200,
+      "provider": "Gemini",
+      "ms": 7060,
+      "action": "complete",
+      "revision": "argo-22ddbcc5154f",
+      "variable": "TEMP",
+      "wmo": "2902269",
+      "periods": [
+        [
+          "2019-02-01",
+          "2019-03-01"
+        ]
+      ],
+      "area": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              52,
+              8
+            ],
+            [
+              76,
+              8
+            ],
+            [
+              76,
+              25
+            ],
+            [
+              52,
+              25
+            ],
+            [
+              52,
+              8
+            ]
+          ]
+        ]
+      },
+      "depth": [
+        75,
+        100
+      ],
+      "median": 24.692999839782715,
+      "source": [
+        "dac/incois/2902269/2902269_prof.nc"
+      ],
+      "number": true,
+      "citation": true,
+      "plan": true
+    },
+    {
+      "question": "Median salinity for float 2902269 in the Arabian Sea in March 2019 from 175 to 200 m",
+      "expected": 35.79907989501953,
+      "status": 200,
+      "provider": "Gemini",
+      "ms": 4301,
+      "action": "complete",
+      "revision": "argo-22ddbcc5154f",
+      "variable": "PSAL",
+      "wmo": "2902269",
+      "periods": [
+        [
+          "2019-03-01",
+          "2019-04-01"
+        ]
+      ],
+      "area": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              52,
+              8
+            ],
+            [
+              76,
+              8
+            ],
+            [
+              76,
+              25
+            ],
+            [
+              52,
+              25
+            ],
+            [
+              52,
+              8
+            ]
+          ]
+        ]
+      },
+      "depth": [
+        175,
+        200
+      ],
+      "median": 35.79907989501953,
+      "source": [
+        "dac/incois/2902269/2902269_prof.nc"
+      ],
+      "number": true,
+      "citation": true,
+      "plan": true
+    },
+    {
+      "question": "Median temperature for float 2902269 in the Arabian Sea in July 2019 from 475 to 500 m",
+      "expected": 12.586000442504883,
+      "status": 200,
+      "provider": "Gemini",
+      "ms": 6475,
+      "action": "complete",
+      "revision": "argo-22ddbcc5154f",
+      "variable": "TEMP",
+      "wmo": "2902269",
+      "periods": [
+        [
+          "2019-07-01",
+          "2019-08-01"
+        ]
+      ],
+      "area": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              52,
+              8
+            ],
+            [
+              76,
+              8
+            ],
+            [
+              76,
+              25
+            ],
+            [
+              52,
+              25
+            ],
+            [
+              52,
+              8
+            ]
+          ]
+        ]
+      },
+      "depth": [
+        475,
+        500
+      ],
+      "median": 12.586000442504883,
+      "source": [
+        "dac/incois/2902269/2902269_prof.nc"
+      ],
+      "number": true,
+      "citation": true,
+      "plan": true
+    }
+  ]
+}

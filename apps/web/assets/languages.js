@@ -21,7 +21,7 @@ export function localized(a,lang){
   const common=a.groups[0].bins.find(b=>a.groups.every(g=>g.bins.some(v=>v.bin===b.bin)));
   const parts=a.groups.map((g,i)=>{
     const b=common?g.bins.find(v=>v.bin===common.bin):g.bins[0];
-    return 'AB'[i]+' · '+(b?b.min+'–'+b.max+' m · '+t.terms[codes.indexOf(a.filters.variable)]+' '+t.median+' '+b.median.toFixed(3)+' '+a.units[0]:t.empty);
+    return 'AB'[i]+' · '+(b?b.min+'–'+b.max+' m · '+(t.terms[codes.indexOf(a.filters.variable)]||a.filters.variable)+' '+t.median+' '+b.median.toFixed(3)+' '+a.units[0]:t.empty);
   });
   return parts.join(' / ')+' · '+a.counts.profiles+' '+t.profiles+' · '+a.counts.floats+' '+t.floats+'. '+t.limit;
 }

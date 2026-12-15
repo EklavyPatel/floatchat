@@ -1,0 +1,91 @@
+{
+  "revision": "argo-47685d35cabb",
+  "clients": 4,
+  "seconds": 13.256,
+  "requests": 92,
+  "requests_s": 6.94,
+  "errors": 0,
+  "completed": 4,
+  "timings": {
+    "analyses": {
+      "samples": 4,
+      "p50_ms": 752.321,
+      "p95_ms": 1134.463,
+      "p99_ms": 1134.463,
+      "statuses": {
+        "200": 4
+      }
+    },
+    "catalog": {
+      "samples": 20,
+      "p50_ms": 186.074,
+      "p95_ms": 836.437,
+      "p99_ms": 1056.235,
+      "statuses": {
+        "200": 20
+      }
+    },
+    "chat": {
+      "samples": 4,
+      "p50_ms": 1805.305,
+      "p95_ms": 2305.457,
+      "p99_ms": 2305.457,
+      "statuses": {
+        "200": 4
+      }
+    },
+    "investigate": {
+      "samples": 4,
+      "p50_ms": 2370.202,
+      "p95_ms": 2947.071,
+      "p99_ms": 2947.071,
+      "statuses": {
+        "200": 4
+      }
+    },
+    "positions": {
+      "samples": 20,
+      "p50_ms": 130.804,
+      "p95_ms": 398.768,
+      "p99_ms": 475.437,
+      "statuses": {
+        "200": 20
+      }
+    },
+    "search": {
+      "samples": 20,
+      "p50_ms": 509.012,
+      "p95_ms": 1057.817,
+      "p99_ms": 1780.272,
+      "statuses": {
+        "200": 20
+      }
+    },
+    "watch": {
+      "samples": 20,
+      "p50_ms": 275.156,
+      "p95_ms": 1089.293,
+      "p99_ms": 1740.156,
+      "statuses": {
+        "200": 20
+      }
+    }
+  },
+  "db_count": {
+    "samples": 40,
+    "p50_ms": 0.382,
+    "p95_ms": 0.978,
+    "p99_ms": 75.317
+  },
+  "workflow_ms": {
+    "samples": 4,
+    "p50_ms": 12486.696,
+    "p95_ms": 13196.964,
+    "p99_ms": 13196.964
+  },
+  "burst_26": {
+    "200": 25,
+    "429": 1
+  },
+  "peak_process_mib": 191.92
+}

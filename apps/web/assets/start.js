@@ -6,7 +6,7 @@ function report(message) {
 }
 const timer = setTimeout(() => report('Waiting for the ocean service. The first connection can take a minute.'), 15000);
 try {
-  await import('./app.js?v=12');
+  await import('./app.js?v=14');
   const status=document.getElementById('story-status');
   status.textContent='Workspace ready';
   status.classList.add('ready');

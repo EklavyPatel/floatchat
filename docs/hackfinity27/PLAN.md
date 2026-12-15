@@ -1,0 +1,20 @@
+# Hackfinity27 engineering plan
+
+The development clone starts from the working files, including unpublished changes. Its local main pointer is older than those files. No push, production configuration change, mail or external load test is authorized.
+
+## Audit and acceptance gates
+
+| Priority and features | Current evidence | Implementation and checks |
+|---|---|---|
+| P0 1, 6 | briefing.py screens one profile on demand using calendar month, radius and MAD. No retained population or receipt ledger. | Add Alembic migration and publication hook. Aggregate QC 1 per profile in fixed depth bands. Compare earlier years only. Store matched evidence, spread, sensitivity, severity and provenance. Test insufficient coverage, duplicate import, revised files and isolation. |
+| P0 2 | No rules or durable inbox. Existing one-hour cookie is for analysis. | Use hashed persistent browser identity, region or polygon, explicit units, depth, absolute/difference/score conditions and a bounded parser. Evaluate new records transactionally. Store deduplicated events. Allow only operator-configured outbound routes with opt-in and delivery status. |
+| P0 3–4 | Five authentic archived core files. SD/SR discovery exists outside daily sync. Oxygen and chlorophyll gated. Variable columns too narrow for PH_IN_SITU_TOTAL. Two pilot basins. | Extend registry, modes, units, extraction, labels, report and migration. Pin a bounded genuine sample when available. Add polar windows and capped seasonal imports. Preserve original files and manifest checks. Test strict QC and real coverage. |
+| P0 5 | 25 planner cases. No independent numerical answer key. | Build 100+ fixed questions, independently read reference NetCDF, include adversarial and multilingual controls. Record failures, latency, counts, denominators and evaluation scope. Never extrapolate deterministic results to Gemini. |
+| P1 7–9 | Existing recipes, MCP client, retrieval, saved-analysis cache, chart and PDF. No project roles, agent or coverage dashboard. | Owner-bound records and expiring capability invitations. Save versioned investigations. Reuse typed searches and evidence endpoints in bounded cancellable runs. Show progress, trends with counts, recent flags and freshness. Verify cross-user access. |
+| P1 10–12 | NOAA context for ten profiles, six matches. No event browser. | Verify NOAA terms and event dates. Show matched surface context separately. Add event windows and coverage-driven actions. Never infer attribution. |
+| P2 13–18 | SQLite and PostGIS schemas, Vercel same-origin proxy, Render ephemeral DB, external GDAC poller, session rate cap and cached story. | Measure before/after and concurrent local ASGI calls. Limit memory, scope privileges, sanitize provider output, review credentials inherited by subprocesses. Test outages, navigation, tablet and phone layout where possible. Review status and remaining exposure. |
+| P3 19–24 | Existing pitch, offline story, research pilot, verification, demo and speaker notes. | Update judge pack and methodology, measured evidence, expert review questions, scripted steps, recovery, Mermaid and handoff checklist. Recheck default suite and archive reproducibility. |
+
+## Constraints and sequencing
+
+Start with a local baseline. Follow the table in priority order, running regression gates at each milestone. The isolated development DB uses SQLite with Alembic. Reuse Python, the existing SQLAlchemy models, the FastAPI app and browser modules. Preserve the primary interface. Backfill must never send historical alerts. Use the same source quality policy in interactive and scheduled paths. Distinguish synthetic unit tests from observational evidence. Storage is limited, so bound discovery and preserve a stable archive. A durable shared DB and a worker that sees the same rules are prerequisites for production notification delivery. Use no paid services. Additional costs depend on storage, API tokens, mail and permanent worker/database hosting. No claims about competitors without controlled evidence.

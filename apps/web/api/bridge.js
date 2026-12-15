@@ -11,6 +11,13 @@ module.exports = async function bridge(req, res) {
     return res.status(403).json({message:'Use the FloatChat website.'});
   url.searchParams.delete('route');
   const headers = {origin:upstream};
+  const auth=req.headers.authorization;
+  if (auth!==undefined) {
+    if (!/^Bearer [\w.-]{32,4096}$/.test(auth)) return res.status(401).end();
+    headers.authorization=auth;
+  }
+  const key = req.headers['x-research-key'];
+  if (/^[a-f0-9]{64}$/.test(key||'')) headers['x-research-key']=key;
   const cookie = (req.headers.cookie || '').match(/(?:^|;\s*)floatchat_session=([\w-]{43})(?:;|$)/);
   if (cookie) headers.cookie = 'floatchat_session=' + cookie[1];
   const body = req.method === 'POST' ? JSON.stringify(req.body) : undefined;

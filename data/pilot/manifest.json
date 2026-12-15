@@ -1,0 +1,182 @@
+[
+  {
+    "path": "dac/coriolis/1901186/profiles/D1901186_027.nc",
+    "region": "Arabian Sea",
+    "bytes": 30240,
+    "sha256": "d3aae9e4eb2f36478322622787401ce0893b96c05a5649d494b83821672b842d",
+    "url": "https://data-argo.ifremer.fr/dac/coriolis/1901186/profiles/D1901186_027.nc",
+    "retrieved": "2026-12-15T05:36:08.218796+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/incois/2900773/profiles/D2900773_050.nc",
+    "region": "Arabian Sea",
+    "bytes": 21352,
+    "sha256": "c97c93f560a5584df756cfdd0b2aa2024eeced6a77e38810c4a3e6ada3baea73",
+    "url": "https://data-argo.ifremer.fr/dac/incois/2900773/profiles/D2900773_050.nc",
+    "retrieved": "2026-12-15T05:36:08.219185+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/incois/2900558/profiles/D2900558_215.nc",
+    "region": "Arabian Sea",
+    "bytes": 20512,
+    "sha256": "8ac37bce5634cc65364f7a4e15d3bd24bd3e07df9aad413f4307751d115bb68a",
+    "url": "https://data-argo.ifremer.fr/dac/incois/2900558/profiles/D2900558_215.nc",
+    "retrieved": "2026-12-15T05:36:08.219509+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/incois/2900337/profiles/D2900337_013.nc",
+    "region": "Arabian Sea",
+    "bytes": 20512,
+    "sha256": "72d595a5027a3d413488ca88e00362b8af6a8256681dac9f09ff1eaf7732626b",
+    "url": "https://data-argo.ifremer.fr/dac/incois/2900337/profiles/D2900337_013.nc",
+    "retrieved": "2026-12-15T05:36:08.219828+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/incois/2900773/profiles/D2900773_014.nc",
+    "region": "Arabian Sea",
+    "bytes": 21388,
+    "sha256": "04b84668b3b83dc615a9688761be59e9a286ff13407cbc979058220fff0de416",
+    "url": "https://data-argo.ifremer.fr/dac/incois/2900773/profiles/D2900773_014.nc",
+    "retrieved": "2026-12-15T05:36:08.220173+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/incois/2902121/profiles/D2902121_086.nc",
+    "region": "Arabian Sea",
+    "bytes": 29576,
+    "sha256": "ffb817530289b7e2506032085c9995b6798b462da27dd5c9d03b468c88ae5b05",
+    "url": "https://data-argo.ifremer.fr/dac/incois/2902121/profiles/D2902121_086.nc",
+    "retrieved": "2026-12-15T05:36:08.220518+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/csio/2902651/profiles/D2902651_025.nc",
+    "region": "Arabian Sea",
+    "bytes": 20804,
+    "sha256": "090369afdcae122b8c33eaaacd4ff1e784650215cf85358e27cfbd2ad1115cab",
+    "url": "https://data-argo.ifremer.fr/dac/csio/2902651/profiles/D2902651_025.nc",
+    "retrieved": "2026-12-15T05:36:08.220834+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/csio/2902638/profiles/D2902638_081.nc",
+    "region": "Arabian Sea",
+    "bytes": 20804,
+    "sha256": "17d126083190d023a553f678a3f6b3edabdc0885ad8b3d965d8f8849dafc83c1",
+    "url": "https://data-argo.ifremer.fr/dac/csio/2902638/profiles/D2902638_081.nc",
+    "retrieved": "2026-12-15T05:36:08.221171+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/csiro/2901858/profiles/D2901858_067.nc",
+    "region": "Arabian Sea",
+    "bytes": 21452,
+    "sha256": "51a2fa81d68d3a0f73993030d638f730c0cf315639b1ba3598a808673d5b3b60",
+    "url": "https://data-argo.ifremer.fr/dac/csiro/2901858/profiles/D2901858_067.nc",
+    "retrieved": "2026-12-15T05:36:08.221506+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/incois/2902200/profiles/D2902200_013.nc",
+    "region": "Arabian Sea",
+    "bytes": 20804,
+    "sha256": "49ffed554795bc5aeb787edee50d29001df62172a164cceb24e913f2cfb52c90",
+    "url": "https://data-argo.ifremer.fr/dac/incois/2902200/profiles/D2902200_013.nc",
+    "retrieved": "2026-12-15T05:36:08.221818+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/csiro/2901856/profiles/D2901856_068.nc",
+    "region": "Arabian Sea",
+    "bytes": 60304,
+    "sha256": "feda617ace9cfec662a0733660d36e69f5891beda94d69ca3affe16a10a46f10",
+    "url": "https://data-argo.ifremer.fr/dac/csiro/2901856/profiles/D2901856_068.nc",
+    "retrieved": "2026-12-15T05:36:08.222256+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/incois/2902199/profiles/D2902199_100.nc",
+    "region": "Arabian Sea",
+    "bytes": 105232,
+    "sha256": "da795e042e8efd38541ae59a5fc2c798ed0365c1230f2790b180f4ed43a28b6c",
+    "url": "https://data-argo.ifremer.fr/dac/incois/2902199/profiles/D2902199_100.nc",
+    "retrieved": "2026-12-15T05:36:08.222791+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/csio/2901509/profiles/D2901509_150.nc",
+    "region": "Arabian Sea",
+    "bytes": 20504,
+    "sha256": "7f4b8baae02cafe90adfce36ff88a86a111ad1591c45ff63415053e106701077",
+    "url": "https://data-argo.ifremer.fr/dac/csio/2901509/profiles/D2901509_150.nc",
+    "retrieved": "2026-12-15T05:36:08.223220+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/csiro/2901856/profiles/D2901856_030.nc",
+    "region": "Arabian Sea",
+    "bytes": 60280,
+    "sha256": "88b70ec0a27157c66ee10d2511d774880f09b65ed97826bf1fda8e92dbaa9f6d",
+    "url": "https://data-argo.ifremer.fr/dac/csiro/2901856/profiles/D2901856_030.nc",
+    "retrieved": "2026-12-15T05:36:08.223695+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/aoml/1902648/profiles/SD1902648_001.nc",
+    "region": "Southern Ocean",
+    "bytes": 377814,
+    "sha256": "c763d3a5729c7f7aa8968be603250dbe01830ed29bb4a209582b57b347b13039",
+    "url": "https://data-argo.ifremer.fr/dac/aoml/1902648/profiles/SD1902648_001.nc",
+    "retrieved": "2026-12-15T05:36:08.225215+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/aoml/5903724/profiles/SD5903724_124.nc",
+    "region": "Arctic",
+    "bytes": 65164,
+    "sha256": "f6d7b499717fd04e6a8c3eca04887e866b60fac25cc0ee3aef7af80fca08093e",
+    "url": "https://data-argo.ifremer.fr/dac/aoml/5903724/profiles/SD5903724_124.nc",
+    "retrieved": "2026-12-15T05:36:08.225712+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/aoml/5904395/profiles/SD5904395_100.nc",
+    "region": "South Pacific",
+    "bytes": 380802,
+    "sha256": "501ab19b4ae112900af43a226d73d9b8935c22336e31d3ef941c9f4cfbfcf526",
+    "url": "https://data-argo.ifremer.fr/dac/aoml/5904395/profiles/SD5904395_100.nc",
+    "retrieved": "2026-12-15T05:36:08.226899+00:00",
+    "update": "",
+    "pilot": true
+  },
+  {
+    "path": "dac/meds/4901079/profiles/D4901079_134.nc",
+    "region": "North Atlantic",
+    "bytes": 25592,
+    "sha256": "b3130c28f9a327d7656945715124dd057207d40f74152b16618ae9b578ef285d",
+    "url": "https://data-argo.ifremer.fr/dac/meds/4901079/profiles/D4901079_134.nc",
+    "retrieved": "2026-12-15T05:36:08.227243+00:00",
+    "update": "",
+    "pilot": true
+  }
+]

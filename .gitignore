@@ -8,3 +8,5 @@ data/*
 !data/argo-sample/**
 tests/artifacts/
 .playwright-mcp/
+!data/pilot/
+!data/pilot/**

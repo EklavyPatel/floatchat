@@ -12,6 +12,9 @@ const metrics=[
   ['PSAL','Practical salinity','PSS-78','A conductivity-based measure of saltiness. Higher values mean saltier water. This scale is dimensionless.'],
   ['PRES','Sea pressure','dbar','The weight of water above the sensor produces pressure. Depth is calculated from pressure and latitude.'],
   ['DOXY','Dissolved oxygen','','Oxygen in the water that marine organisms can use.'],
+  ['NITRATE','Nitrate','','A dissolved nutrient.'],
+  ['PH_IN_SITU_TOTAL','pH','','In situ total scale.'],
+  ['BBP700','Backscatter','','Particle scattering at 700 nm.'],
   ['CHLA','Chlorophyll-a','','A pigment that helps phytoplankton absorb light.']
 ];
 function el(tag,text='',cls=''){
@@ -76,7 +79,7 @@ export function waterLevels(rows,filters){
   }
   return [...levels.values()].sort((a,b)=>a.depth-b.depth);
 }
-function plot(levels,ts,select){
+function plot(levels,ts,select,parameter){
   const chart=svg('svg',{viewBox:'0 0 520 290',role:'img','aria-label':ts?'Temperature against salinity, colored by depth':'Water temperature and salinity at measured levels'});
   const lo=levels[0].depth,hi=levels.at(-1).depth;
   const dy=d=>48+206*(d-lo)/(hi-lo||1);
@@ -94,13 +97,17 @@ function plot(levels,ts,select){
     if(!range){chart.append(label(left,150,'No samples'));return;}
     for(let j=0;j<=2;j++){
       const x=left+width*j/2;
-      chart.append(label(x,36,fmt(range[0]+(range[1]-range[0])*j/2,3),'middle'),
+      chart.append(label(x,36,fmt(range[0]+(range[1]-range[0])*j/2,title.startsWith('Backscatter')?6:3),'middle'),
         svg('line',{x1:x,x2:x,y1:48,y2:254,stroke:'#284454'}));
     }
     return v=>left+width*(v-range[0])/(range[1]-range[0]);
   }
-  const tx=ts?null:axis(t,80,167,'Temperature · °C','#ffb581');
-  const sx=axis(s,ts?80:320,ts?403:163,'Practical salinity · PSS-78','#66e1ca');
+  const key=ts?null:bgc.find(([code])=>code===parameter&&levels.some(l=>l[code]))?.[0];
+  const measure=key&&levels.find(l=>l[key])[key];
+  const bx=key&&axis(extent(key),80,403,parameterName(key)+' · '+measure.unit,'#66e1ca');
+  if(key)chart.setAttribute('aria-label',parameterName(key)+' by measured level');
+  const tx=ts||key?null:axis(t,80,167,'Temperature · °C','#ffb581');
+  const sx=key?null:axis(s,ts?80:320,ts?403:163,'Practical salinity · PSS-78','#66e1ca');
   for(let i=0;i<=(hi===lo&&!ts?0:4);i++){
     const y=48+206*i/4;
     chart.append(label(50,y+4,fmt(ts?t[1]-(t[1]-t[0])*i/4:lo+(hi-lo)*i/4,1),'end'),
@@ -114,7 +121,9 @@ function plot(levels,ts,select){
     point.onclick=()=>select(i);chart.append(point);marks.push([point,i]);
   }
   levels.forEach((l,i)=>{
-    if(ts){
+    if(key){
+      if(l[key])dot(bx(l[key].value),dy(l.depth),'#66e1ca',i);
+    }else if(ts){
       if(l.TEMP&&l.PSAL)dot(sx(l.PSAL.value),48+206*(t[1]-l.TEMP.value)/(t[1]-t[0]),`hsl(${164+78*(l.depth-lo)/(hi-lo||1)} 88% 70%)`,i);
     }else{
       if(l.TEMP)dot(tx(l.TEMP.value),dy(l.depth),'#ffb581',i);
@@ -143,7 +152,8 @@ function download(data,levels){
   const a=el('a');a.href=url;a.download='water-'+p.id+'.csv';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
-function waterView(data,filters,ts,selection){
+function waterView(data,filters,ts,selection,find){
+  const {variable}=filters;
   const all=waterLevels(data.rows,filters);
   const levels=ts?all.filter(l=>l.TEMP&&l.PSAL):all;
   if(!levels.length)return el('p',ts?'No temperature and salinity pairs at the same level and pressure. Try Water column or choose another profile.':'No accepted samples in this depth range.');
@@ -152,7 +162,7 @@ function waterView(data,filters,ts,selection){
   slider.type='range';slider.min=0;slider.max=levels.length-1;slider.disabled=levels.length===1;
   slider.setAttribute('aria-label','Water sample depth');
   slider.oninput=()=>select(Number(slider.value));
-  const chart=plot(levels,ts,select);
+  const chart=plot(levels,ts,select,variable);
   const info=el('details'),p=data.profile;
   info.append(el('summary','What do these numbers mean?'));
   for(const [,name,,help] of metrics)info.append(el('p',name+' — '+help));
@@ -166,7 +176,23 @@ function waterView(data,filters,ts,selection){
     for(const [key,name,unit] of metrics){
       const row=l[key];
       const box=el('div');
-      box.append(el('span',name),el('strong',row?fmt(row.value,3)+' '+(unit||row.unit):'No reading'));
+      box.append(el('span',name));
+      if(row)box.append(el('strong',fmt(row.value,key==='BBP700'?7:3)+' '+(unit||row.unit)));
+      else{
+        const nearby=levels.reduce((best,v,i)=>v[key]&&(best<0||Math.abs(v.depth-l.depth)<Math.abs(levels[best].depth-l.depth))?i:best,-1);
+        if(nearby>=0){
+          const jump=button('Go to '+fmt(levels[nearby].depth)+' m',()=>{select(nearby);slider.focus();});
+          jump.setAttribute('aria-label',name+' at '+fmt(levels[nearby].depth)+' m');
+          box.append(el('small','No value at this level'),jump);
+        }else{
+          box.append(el('small',data.variables.includes(key)?'Outside this view':'No accepted sample in this profile'));
+          if(bgc.some(([code])=>code===key)){
+            const locate=button('Find data',()=>find(key));
+            locate.setAttribute('aria-label','Find '+name+' data');
+            box.append(locate);
+          }
+        }
+      }
       if(row)box.append(el('small',`QC ${row.qc} · ${row.mode==='R'?'real-time raw':row.mode==='D'?'delayed adjusted':'adjusted (A)'}`));
       values.append(box);
     }
@@ -188,11 +214,88 @@ function waterView(data,filters,ts,selection){
     button('Download profile CSV',()=>download(data,all)));
   if(p.source_url?.startsWith('https://'))right.append(source('Original NetCDF',p.source_url));
   panel.append(left,right);
-  const target=selection.depth??levels.find(l=>l.TEMP&&l.PSAL)?.depth??levels[0].depth;
-  select(levels.reduce((best,l,i)=>Math.abs(l.depth-target)<Math.abs(levels[best].depth-target)?i:best,0));
+  const target=selection.depth??levels.find(l=>l[variable])?.depth??levels[0].depth;
+  const exact=levels.findIndex(l=>l.level===selection.level&&l.pressure===selection.pressure);
+  delete selection.level;delete selection.pressure;
+  select(exact>=0?exact:levels.reduce((best,l,i)=>Math.abs(l.depth-target)<Math.abs(levels[best].depth-target)?i:best,0));
   return panel;
 }
-export function researchLab(analysis,load,selection){
+const bgc=metrics.slice(3);
+const parameterName=code=>metrics.find(([k])=>k===code)?.[1]||code;
+function profileFinder(analysis,tools,initial,bgcOnly,memory){
+  const root=el('div','','lab-finder'),choice=el('select'),list=el('div','','lab-matches');
+  const status=el('p'),form=el('form','','lab-search'),input=el('input'),submit=el('button','Search');
+  form.setAttribute('role','search');
+  input.type='search';input.maxLength=120;input.autocomplete='off';
+  input.placeholder=bgcOnly?'Oxygen, Arctic, 5904395…':'Temperature, pH, Arabian Sea, float ID…';
+  input.setAttribute('aria-label','Search ocean observations');
+  status.setAttribute('role','status');
+  choice.setAttribute('aria-label',bgcOnly?'Biogeochemical parameter':'Parameter filter');
+  choice.add(new Option(bgcOnly?'Any BGC parameter':'All parameters',''));
+  for(const [key,name] of bgcOnly?bgc:metrics)choice.add(new Option(name,key));
+  choice.value=initial||memory.parameter||'';
+  input.value=initial?'':memory.query||'';
+  const clear=button('Clear',()=>{input.value=choice.value='';find();input.focus();});
+  const examples=el('div','','lab-examples');
+  examples.append(el('span','Try'));
+  for(const term of bgcOnly?['pH','Oxygen Arctic','5904395']:['pH South Pacific','Salinity July 2019','5904395']){
+    examples.append(button(term,()=>{choice.value='';input.value=term;find();input.focus();}));
+  }
+  form.append(input,choice,submit,clear);
+  root.append(el('h3',bgcOnly?'Find biogeochemical data':'Search the ocean archive'),
+    el('p','Combine a measurement, region, float ID or date · '+(analysis.filters.qc==='delayed'?'delayed mode only':'strict QC')+
+    '. Results span the archive. Each card shows one sampled depth. Opening it updates the map and filters.'),form,examples,status,list);
+  let request=0,timer,controller;
+  function cancel(){
+    clearTimeout(timer);controller?.abort();request++;
+  }
+  async function find(offset=0){
+    cancel();
+    const id=request;
+    controller=new AbortController();
+    const query=input.value.trim(),parameter=choice.value;
+    Object.assign(memory,{query,parameter});
+    list.replaceChildren();status.textContent='Checking accepted samples…';
+    try{
+      const result=await tools.find({parameter,offset,query,bgcOnly,signal:controller.signal});
+      if(id!==request)return;
+      status.textContent=result.total?(result.fixture?'Test fixture · ':'')+result.total+' matching profile'+(result.total===1?'':'s')+
+        (result.total>20?' · showing '+(offset+1)+'–'+(offset+result.profiles.length):''):
+        'No matching samples in this archive under the selected QC policy. Try fewer keywords or another region.';
+      for(const p of result.profiles){
+        const card=el('article');
+        const open=button('Open at '+fmt(p.depth)+' m',async()=>{
+          open.disabled=true;
+          try{
+            const variable=result.parameter||['DOXY','TEMP','PSAL'].find(k=>p.variables.includes(k))||p.variables[0];
+            await tools.open(p,variable);
+          }catch(err){if(id===request)status.textContent=err.message;}
+          finally{open.disabled=false;}
+        });
+        open.setAttribute('aria-label',open.textContent+' · WMO '+p.wmo);
+        card.append(el('strong',(p.region||fmt(p.lat)+'°, '+fmt(p.lon)+'°')+' · '+p.time.slice(0,10)),
+          el('small','WMO '+p.wmo+' · cycle '+p.cycle),el('p',p.variables.map(parameterName).join(' · ')),open);
+        list.append(card);
+      }
+      function page(to){find(to);input.focus();}
+      if(offset)list.append(button('Previous profiles',()=>page(offset-20)));
+      if(offset+result.profiles.length<result.total)list.append(button('More profiles',()=>page(offset+20)));
+    }catch(error){
+      if(id===request){status.textContent=error.message;list.append(button('Retry',()=>find(offset)));}
+    }
+  }
+  form.onsubmit=e=>{e.preventDefault();find();};
+  input.oninput=()=>{
+    cancel();list.replaceChildren();status.textContent='Searching…';
+    timer=setTimeout(()=>{if(root.isConnected)find();},280);
+  };
+  choice.onchange=()=>find();
+  find();
+  requestAnimationFrame(()=>{if(root.isConnected)input.focus({preventScroll:true});});
+  return root;
+}
+
+export function researchLab(analysis,load,selection,tools){
   const root=el('section','','research-lab'),menu=el('div','','lab-options'),body=el('div'),picker=el('select');
   root.setAttribute('aria-label','Ocean research lab');
   const profiles=analysis.profiles;
@@ -203,11 +306,15 @@ export function researchLab(analysis,load,selection){
   for(const p of profiles)picker.add(new Option(`${p.time.slice(0,10)} · WMO ${p.wmo} · cycle ${p.cycle}`,p.id));
   if(profiles.some(p=>p.id===selection.id))picker.value=selection.id;
   let seq=0,cached;
-  async function show(view){
+  async function show(view,parameter){
     const gen=++seq;
     selection.view=view;
     [...menu.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===view)));
-    picker.hidden=view===2||!profiles.length;
+    picker.hidden=view>=2||!profiles.length;
+    if(view===3||view===4){
+      const memory=selection[view]??={};
+      body.replaceChildren(profileFinder(analysis,tools,parameter,view===3,memory));return;
+    }
     if(view===2){body.replaceChildren(coreView());return;}
     if(!profiles.length){body.replaceChildren(el('p','No matching water profiles. Adjust your filters or explore the independent seabed case study.'));return;}
     selection.id=picker.value;
@@ -216,12 +323,12 @@ export function researchLab(analysis,load,selection){
       const data=cached?.profile.id===picker.value?cached:await load(picker.value);
       if(seq!==gen)return;
       cached=data;
-      body.replaceChildren(waterView(data,analysis.filters,view===1,selection));
+      body.replaceChildren(waterView(data,analysis.filters,view===1,selection,key=>show(3,key)));
     }catch(error){
       if(gen===seq)body.replaceChildren(el('p',error.message),button('Try again',()=>show(view)));
     }
   }
-  ['Water column','Temperature × salt','Seabed core'].forEach((name,i)=>menu.append(button(name,()=>show(i))));
+  ['Water column','Temperature × salt','Seabed core','Find BGC data','Search all'].forEach((name,i)=>menu.append(button(name,()=>show(i))));
   picker.onchange=()=>show(selection.view);
   show(selection.view??0);
   return root;

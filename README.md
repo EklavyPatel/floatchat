@@ -1,5 +1,7 @@
 # FloatChat
 
+**Hackfinity27 development build** · [Run locally and review the checklist](docs/hackfinity27/REPORT.md) · [Historical demonstration](docs/hackfinity27/DEMO.md) · [Validation](docs/hackfinity27/VALIDATION.md). Public links below refer to the earlier release.
+
 [Open the public demo](https://floatchat-ocean-nine.vercel.app/) · [Hosting and daily imports](docs/HOSTING.md)
 
 Explore Indian Ocean Argo profiles and July 2023 samples near Bermuda and Hawaii on a satellite globe, compare sampled depths in 3D and trace every result to its NetCDF source. FloatChat was inspired by SIH25040 from MoES and INCOIS. It is an independent project.

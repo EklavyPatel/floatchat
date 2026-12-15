@@ -29,12 +29,12 @@ levels = Table("levels", metadata,
     ForeignKeyConstraint(["revision", "profile"], ["profiles.revision", "profiles.id"]))
 measurements = Table("measurements", metadata,
     Column("revision", String(80), primary_key=True), Column("profile", String(24), primary_key=True),
-    Column("level", Integer, primary_key=True), Column("variable", String(10), primary_key=True),
+    Column("level", Integer, primary_key=True), Column("variable", String(32), primary_key=True),
     Column("record", JSON, nullable=False),
     ForeignKeyConstraint(["revision","profile","level"],["levels.revision","levels.profile","levels.level"]))
 Index("measurements_variable", measurements.c.revision, measurements.c.variable, measurements.c.profile)
 registry = Table("variable_registry", metadata,
-    Column("name", String(10), primary_key=True), Column("record", JSON, nullable=False))
+    Column("name", String(32), primary_key=True), Column("record", JSON, nullable=False))
 retrieval = Table("retrieval_records", metadata,
     Column("revision", ForeignKey("snapshots.revision"), primary_key=True),
     Column("id", String(100), primary_key=True), Column("record", JSON, nullable=False))
@@ -91,6 +91,15 @@ def publish(db, manifest, dataset, *, replace_active=True, expected_revision=Non
                             for i in sorted({o["level"] for o in obs})])
                 con.execute(insert(measurements), [dict(revision=revision, profile=p["id"],
                             level=o["level"], variable=o["variable"], record=o) for o in obs])
+            from packages.ocean.watch import publish_watch
+            publish_watch(con,manifest,dataset,old)
+        elif not manifest["fixture"]:
+            # Populate screening tables once following an upgrade of a populated database.
+            from db.watch import screens
+            if not con.scalar(select(screens.c.profile).where(screens.c.revision==revision).limit(1)):
+                from packages.ocean.watch import publish_watch
+                saved=con.scalar(select(snapshots.c.manifest).where(snapshots.c.revision==revision))
+                publish_watch(con,saved,dataset,None)
         # Fixtures and bootstrap imports must preserve a concurrently published real revision.
         active_real = con.scalar(select(snapshots.c.revision).where(snapshots.c.active, ~snapshots.c.fixture))
         if not active_real or (replace_active and not manifest["fixture"]):
@@ -143,3 +152,6 @@ def readings(con, revision, ids, variable=None):
         if variable:
             query = query.where(measurements.c.variable == variable)
         yield from con.execute(query.order_by(measurements.c.profile, measurements.c.level))
+
+# Register app tables for isolated metadata.create_all test databases too.
+from db import watch as watch_tables

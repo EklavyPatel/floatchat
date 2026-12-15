@@ -22,7 +22,7 @@ def polygon(bounds):
 
 
 def public_manifest(manifest):
-    return {k:v for k,v in manifest.items() if k not in {"record_hashes","verification","sources"}}
+    return {k:v for k,v in manifest.items() if k not in {"record_hashes","verification","sources","arrivals","new_profiles"}}
 
 
 def catalog(db):

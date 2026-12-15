@@ -1,6 +1,21 @@
 # FloatChat milestone checklist
 
-## International demo
+## Hackfinity27 release
+
+See [release checklist and measurements](docs/hackfinity27/RELEASE.md) for hosted feature scope and remaining gates.
+
+## Hackfinity27 local development
+
+- [x] Audited the source, stored the [plan](docs/hackfinity27/PLAN.md) and isolated local changes.
+- [x] Built and verified the 316-profile pilot, watch screens, alert controls and independent reference calculations.
+- [x] Exercised permission gates, scheduled selection logic, mocked delivery, bounded investigation, PDF and recipe replay.
+- [x] Measured local concurrent performance, inspected seven research tabs and checked the archived X-Ray example.
+- [x] Prepared the [24-item status and deployment report](docs/hackfinity27/REPORT.md) and [speaker pack](docs/hackfinity27/DEMO.md).
+- [ ] Validate PostgreSQL roles, shared storage, scheduled online BGC ingestion and delivery in staging.
+- [ ] Complete dependency scans and device accessibility testing. Human studies waived. See release notes for the live provider sample.
+- [x] Obtain approval for GitHub publication and production promotion after checks.
+
+## Earlier international demo
 
 - [x] Verified the cloud import and public query for both July 2023 pilot regions.
 - [x] Tested the cinematic story on desktop and mobile, with three simulated catalog failures and with a standalone offline file.

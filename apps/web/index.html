@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/assets/expedition.css?v=3">
 <link rel="stylesheet" href="/assets/story.css">
   <script type="module" src="/assets/story.js"></script>
+<link rel="stylesheet" href="/assets/watch.css">
 </head>
 <body>
 <dialog id="story" aria-label="FloatChat Arabian Sea story">
@@ -29,7 +30,7 @@
       <div class="story-kicker">ARGO &nbsp; / &nbsp; ARABIAN SEA &nbsp; • &nbsp; 2019</div>
       <h1 id="story-heading">Beneath the<br><em>surface.</em></h1>
       <p>How deep does the difference between February and July go? Follow one float through 500 metres of the Arabian Sea.</p>
-      <div class="story-actions"><button id="story-start" class="story-primary">Explore the depths &nbsp; ↓</button><button data-enter>Ask FloatChat ↗</button></div>
+      <div class="story-actions"><button id="story-start" class="story-primary">Explore the depths &nbsp; ↓</button><button id="start-research" disabled>Start here ↗</button><button data-enter>Ask FloatChat ↗</button></div>
     </section>
     <footer><span>01 &nbsp; FLOAT</span><span>06 &nbsp; PROFILES</span><span>20 &nbsp; DEPTH BANDS</span><small>Earth imagery · NASA Blue Marble</small></footer>
   </div>
@@ -61,7 +62,7 @@
     </svg><span>FloatChat</span></div>
     <div class="dataset"><span class="live-dot"></span><div><strong id="dataset-title">Argo observations</strong> <span id="archive-status" role="status"></span><small id="freshness">Loading verified coverage…</small></div></div>
     <nav aria-label="Workspace actions">
-      <button id="help" class="ghost">Guide</button><button id="sources-top" class="ghost">Data sources</button>
+      <button id="watch-launch" disabled>OceanWatch</button><button id="help" class="ghost">Guide</button><button id="sources-top" class="ghost">Data sources</button>
       <button id="reset" class="primary"><span aria-hidden="true">＋</span> New analysis</button>
     </nav>
   </header>
@@ -113,7 +114,7 @@
       <div id="drawer-handle" role="separator" aria-orientation="horizontal" aria-label="Resize map" aria-valuemin="250" aria-valuemax="780" aria-valuenow="380" tabindex="0"><i></i></div>
       <section id="selection-strip" aria-label="Data selection">
         <div class="explore-launch"><button id="dive-launch" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg> Ocean X-Ray</button><button id="scientist" disabled>✦ Scientist</button></div>
-      <div class="archive-tools"><button id="filters-toggle" class="secondary" aria-expanded="false">Filters</button>
+      <div class="archive-tools"><button id="profile-search" class="secondary" title="Search the archive (Ctrl or ⌘ + K)" aria-keyshortcuts="Control+k Meta+k" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search</button><button id="filters-toggle" class="secondary" aria-expanded="false">Filters</button>
         <button id="archive-months" class="secondary" disabled aria-label="Browse history">History</button>
         <button id="archive-latest" class="secondary" disabled>Latest month</button>
         
@@ -151,7 +152,12 @@
       </section>
     </section>
   </main>
-  <dialog id="dialog"><header><h2 id="dialog-title"></h2><button class="ghost icon" id="dialog-close" aria-label="Close dialog">×</button></header><div id="dialog-body"></div></dialog>
+  <dialog id="ocean-watch" aria-label="OceanWatch">
+  <div class="ow-bar"><strong>◉ OceanWatch</strong><button id="ow-close" aria-label="Close OceanWatch">Close ×</button></div>
+  <nav id="ow-tabs" aria-label="Research tools"></nav>
+  <p id="ow-state" role="status"></p><div id="ow-content"></div>
+</dialog>
+<dialog id="dialog"><header><h2 id="dialog-title"></h2><button class="ghost icon" id="dialog-close" aria-label="Close dialog">×</button></header><div id="dialog-body"></div></dialog>
   <dialog id="expedition" aria-label="Ocean X-Ray and scientific briefing">
     <div class="x-head">
       <div class="x-logo">FloatChat <span>/</span> Explore</div>
@@ -180,7 +186,7 @@
           <p id="ready-note" role="status" hidden></p><p id="depth-note"></p><p id="review-jump" hidden></p>
           <p>Drag to orbit. Select a dot or slide through accepted levels, including depths outside your chart.</p>
           <h3>At this level</h3>
-          <dl><dt>Temperature</dt><dd id="metric-TEMP"></dd><dt>Salinity</dt><dd id="metric-PSAL"></dd><dt>Pressure</dt><dd id="metric-PRES"></dd><dt>Oxygen</dt><dd id="metric-DOXY"></dd><dt>Chlorophyll</dt><dd id="metric-CHLA"></dd></dl>
+          <dl><dt>Temperature</dt><dd id="metric-TEMP"></dd><dt>Salinity</dt><dd id="metric-PSAL"></dd><dt>Pressure</dt><dd id="metric-PRES"></dd><dt>Oxygen</dt><dd id="metric-DOXY"></dd><dt>Chlorophyll</dt><dd id="metric-CHLA"></dd><dt>Nitrate</dt><dd id="metric-NITRATE"></dd><dt>pH</dt><dd id="metric-PH_IN_SITU_TOTAL"></dd><dt>Backscatter</dt><dd id="metric-BBP700"></dd></dl>
           <h3>Independent NOAA grids</h3>
           <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.html" target="_blank" rel="noopener">Surface temperature · OISST ↗</a>
           <p id="sea-temp"></p>

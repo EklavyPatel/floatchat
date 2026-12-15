@@ -7,7 +7,7 @@ import re
 import numpy as np
 from scipy.io import netcdf_file
 
-from packages.ocean.contracts import DOMAIN, VARIABLES
+from packages.ocean.contracts import BGC, DOMAIN, VARIABLES
 
 
 @contextmanager
@@ -85,6 +85,9 @@ def parse(path, source, bounds=DOMAIN, fixture=False):
         if dims["N_PROF"] * dims["N_LEVELS"] > 1_200_000:
             raise ValueError("Profile grid exceeds the import limit")
         kind = clean(item(variables, "DATA_TYPE"))
+        for field in ("PRES","PRES_ADJUSTED"):
+            if field in variables and clean(attr(variables[field],"units")).lower() not in {"decibar","decibars","dbar"}:
+                raise ValueError("Unknown pressure unit")
         known_fixture = kind == "FLOATCHAT_TEST_FIXTURE" or path.name == "synthetic-test.nc"
         if known_fixture != fixture:
             raise ValueError("Generated fixtures must be loaded separately with the fixture command.")
@@ -140,7 +143,7 @@ def parse(path, source, bounds=DOMAIN, fixture=False):
                     raw, adj, raw_qc, adj_qc, error = values(var)
                     if raw is None and adj is None:
                         continue
-                    var_mode = by_parameter.get(var, "" if var in ("DOXY", "CHLA") else mode)
+                    var_mode = by_parameter.get(var, "" if var in BGC else mode)
                     unit_var = variables.get(var + "_ADJUSTED" if var_mode in ("A", "D") else var)
                     observations.append({
                         "level": level, "variable": var, "mode": var_mode,

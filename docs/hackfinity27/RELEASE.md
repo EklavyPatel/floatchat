@@ -1,0 +1,49 @@
+# Hackfinity27 release checks • 15 December 2026
+
+This page updates the earlier [development report](REPORT.md). The public build targets a free-tier demonstration. Expert review and participant studies were waived. No external validation or adoption is claimed.
+
+- [x] Compare upstream to the development baseline and preserve the newer cloud snapshot pointer.
+- [x] Enable geographically bounded daily GDAC core and BGC selection, retain history and publication provenance.
+- [x] Expose watch arrival counts, historical evidence and separate observation dates.
+- [x] Evaluate six public Gemini requests with an independent NetCDF calculation.
+- [x] Add CSV inspection, optional verified identities, NOAA comparison and a first-use guide.
+- [x] Run offline regressions, mock authentication, local snapshot verification and responsive browser checks.
+- [ ] Confirm hosted readiness, scheduled workflow and the active data version following promotion.
+- [ ] Exercise a confirmed user session with consent and connect persistent application storage before relying on project or alert retention.
+
+## Try the release
+
+Append these fragments to the app URL.
+
+| Link | Task |
+|---|---|
+| #start | Choose a first investigation. |
+| #search | Try oxygen, nitrate, pH, chlorophyll or backscatter. Check the location and date. Only a subset of floats carries those sensors. |
+| #watch | Select the parameter and depth window. Use All observations to see readings without enough historical support. Compare measurement and first indexed dates. |
+| #surface | Compare the NOAA OISST daily 0.25° analysis with individual measured temperatures. Six archived matches near 100 m are available locally. Each comes from the same UTC day, within 25 km and ±10 m or 5% of the requested depth, whichever is larger. Differences combine sampling and ocean variability. |
+| #upload | Send a UTF-8 CSV containing depth_m, variable, value and unit to the API. Up to 130 kB and 3,000 readings in the browser. Optional QC flags are applied where present. Results are unverified row summaries. No file storage, automatic joining, Gemini or alert processing. Remove identifiers before uploading. |
+| #projects | Use a guest capability or sign in via Supabase. Export before redeployment. |
+
+## Measurements and reproduction
+
+The offline regression command was `python -m pytest -q -m 'not browser and not live and not postgis'` with 75 passed, 13 deselected and a local NumPy binary compatibility warning. Run `node tests/bridge.test.cjs` and `node tests/languages.test.mjs` for the eight passing JavaScript checks. A separate browser run using intercepted local API responses exercised ten tabs at 1440, 768 and 390 pixels. It does not measure real users.
+
+The [public pre-release capture](live-gemini.json) used snapshot argo-22ddbcc5154f. Six of six Gemini responses matched the requested plan, independent median within 0.00001 and source path. Median end-to-end latency was 6.169 seconds. This small, related set covers temperature and salinity on one Arabian Sea float in 2019. It does not establish general model accuracy or evaluate free-form explanations.
+
+Run from the repository root with the scientific dependencies installed.
+
+```sh
+python -m scripts.live27 --capture docs/hackfinity27/live-gemini.json
+# Spends up to six live provider requests on the public app
+python -m scripts.live27 --output /tmp/live-gemini.json
+```
+
+The rerun stops on a provider fallback. The oracle independently reads adjusted values and flags from the archived source. Retain the revision and denominator with any published result.
+
+## Operations and limits
+
+The existing GitHub Actions job refreshes the private Supabase archive daily with a recovery schedule. Cloud defaults are ARGO_GLOBAL=1, ARGO_PILOT=1, ARGO_BGC_LIMIT=3, ARGO_BATCH_LIMIT=60. Sampling is sparse across nine bounded windows. No basin averages, guaranteed latency or complete archive are implied. Publication fails closed on incomplete input. Check the workflow if Health is stale. Review retention before reaching 400 source files, 250 MB or 4,000 profiles. A build restores and verifies the catalog, then includes any missing pinned source files. Existing archives without arrival timestamps use the prior publication time as a proxy. Restores do not resend notifications.
+
+SUPABASE_PROJECT_REF and SUPABASE_PUBLISHABLE_KEY enable account login. Browser passwords go to the configured Supabase Auth host directly. The API validates access tokens against that project, requires email confirmation and uses the verified user identifier. The Vercel CSP pins this project's host. Update it when changing projects. Keep storage credentials server-side and the bucket private. Never sign in to the app using the archive operator accounts. Account registrations depend on provider settings. Guest and account projects are separate.
+
+The free Render instance rebuilds SQLite. User projects, membership and rules may disappear on replacement, and cloud ingestion cannot read rules stored only on the web instance. Durable multi-user monitoring requires shared storage with reviewed grants for both the API and writer. Do not promise external notification delivery. Use the deployment and recovery steps in the development report. No new paid infrastructure is required for the pilot. Provider quotas, future storage growth, email and always-on hosting may incur costs.

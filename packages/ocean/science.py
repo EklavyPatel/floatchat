@@ -1,4 +1,4 @@
-from math import asin, cos, radians, sin, sqrt
+from math import isfinite, asin, cos, radians, sin, sqrt
 
 from .contracts import BGC, VARIABLES
 
@@ -54,12 +54,22 @@ def select_value(profile, obs, qc):
         return None, "pressure above sea surface"
     source_unit = obs["source_unit"]
     unit = VARIABLES[obs["variable"]]["unit"]
+    normalized=(source_unit or "").lower().strip().replace("μ","µ")
+    core={"TEMP":{"degree_celsius","degrees_celsius","degree celsius","°c"},
+          "PSAL":{"psu","pss-78","1","dimensionless"},"PRES":{"decibar","decibars","dbar"}}
+    if obs["variable"] in core and normalized not in core[obs["variable"]]:
+        return None,"incompatible or missing core units"
     if obs["variable"] in BGC:
-        unit = {"micromole/kg": "µmol/kg", "micromoles/kg": "µmol/kg", "umol/kg": "µmol/kg",
-                "micromol/kg": "µmol/kg", "mg/m3": "mg/m³", "mg m-3": "mg/m³"}.get(
-                    source_unit.lower().strip(), source_unit)
-        if not unit:
-            return None, "missing BGC units"
+        allowed={
+            "µmol/kg":{"micromole/kg","micromoles/kg","umol/kg","µmol/kg","µmol kg-1"},
+            "mg/m³":{"mg/m3","mg m-3","mg/m³"},
+            "total scale":{"dimensionless","1","total scale"},
+            "m⁻¹":{"m-1","m^-1","1/m","m⁻¹"}
+        }
+        if normalized not in allowed[unit]:
+            return None,"incompatible or missing BGC units"
+    if not isfinite(value) or not isfinite(pressure):
+        return None,"nonfinite measurement"
     return {
         **obs, "value": value, "pressure_dbar": pressure,
         "depth_m": depth_m(pressure, profile["lat"]), "qc": obs[f"{key}_qc"],

@@ -2,7 +2,7 @@ import {expedition} from './expedition.js?v=3';
 import {voiceInput,command,localized,languages} from './languages.js';
 let openExpedition,trackTimer;
 import {count,shortDate,reading,note,profileGuide,compareGuide,timeGuide,sourcesGuide,temperatureJump} from './readings.js?v=8';
-import {researchLab} from './research.js';
+import {researchLab} from './research.js?v=3';
 import {oceanMap,rectangle} from './map.js?v=8';
 import {colors,fmt,sectionChart,timeChart} from './charts.js?v=7';
 import {region3d} from './region3d.js?v=3';
@@ -142,7 +142,7 @@ function formFilters() {
     depth_max:Number($('deep').value),qc:$('qc').value,wmo:$('wmo').value||null,profile_ids:[],view:b?'compare':'profile'});
   return f;
 }
-function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegion=false}={}) {
+function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegion=false,lab}={}) {
   if(record&&state.active?.id!==result.id){
     state.previous=state.active;
     state.previousTab=state.tab;
@@ -153,7 +153,7 @@ function setAnalysis(result,{record=true,keepTab=false,initial=false,preferRegio
   $('dive-launch').disabled=$('scientist').disabled=!result.counts.rows||result.units.length!==1;
   $('mission').disabled=false;
   $('start-tour').disabled=!result.counts.rows||result.units.length!==1;
-  state.lab={};
+  state.lab=lab||{};
   state.table={offset:0,sort:'time',descending:false};
   state.evidence=null;
   state.evidenceIds=new Set();
@@ -792,6 +792,30 @@ function openLab(view,id){
   switchTab('research');
   $('results').scrollIntoView({block:'start'});
 }
+function profileTools(a,render){
+  const snapshot=a.snapshot.revision,qc=a.filters.qc;
+  return {
+    find:({parameter,offset,query,bgcOnly,signal})=>api(API+(bgcOnly?'/bgc?':'/find?')+
+      urlOptions({snapshot,qc,parameter:parameter||undefined,offset,q:query||undefined}),{signal}),
+    async open(p,variable){
+      const [gen,signal]=requestStatus('Opening the selected profile…');
+      try{
+        const start=p.time.slice(0,10);
+        const result=await api(API+'/search',{signal,body:{
+          snapshot,qc,variable,profile_ids:[p.id],wmo:p.wmo,view:'profile',
+          periods:[{start,end_exclusive:day(start,1)}],depth_min:0,depth_max:12000,bin_m:25
+        }});
+        if(gen!==state.seq||render!==renderNumber)return;
+        if(!result.counts.rows)throw Error('This sample is unavailable in the current snapshot.');
+        state.selection=null;resetDrawing();
+        state.alternatives=[];$('alternatives').hidden=true;
+        setAnalysis(result,{keepTab:true,lab:{3:state.lab[3],4:state.lab[4],view:0,id:p.id,level:p.level,pressure:p.pressure,depth:p.depth}});
+        map.fit([[p.lon,p.lat]]);
+        setMobile('results');
+      }finally{if(gen===state.seq){finish(gen);alert();}}
+    }
+  };
+}
 async function renderActive() {
   if(!state.active)return;
   const gen=++renderNumber;
@@ -800,7 +824,7 @@ async function renderActive() {
     const a=state.active;
     $('result-body').replaceChildren(researchLab(a,id=>api(API+'/profiles/'+id+'?'+urlOptions({
       snapshot:a.snapshot.revision,qc:a.filters.qc
-    })),state.lab));
+    })),state.lab,profileTools(a,gen)));
     return;
   }
   if(state.tab==='sources'){await renderSources(gen);return;}
@@ -808,6 +832,8 @@ async function renderActive() {
   if(!state.active.counts.rows&&!state.series.length){
     const box=make('div','','prose');
     box.append(make('h3','No observations for these filters'),make('p','The applied filters are preserved. Use a verified coverage example or adjust the area, dates or depth.'));
+    if(['DOXY','NITRATE','PH_IN_SITU_TOTAL','BBP700','CHLA'].includes(state.active.filters.variable))
+      box.append(btn('Find BGC data in this archive',()=>openLab(3),'secondary scope-button'));
     if(state.initial&&state.initial.id!==state.active.id)box.append(btn('Use demo coverage',()=>search(state.initial.filters),'secondary scope-button'));
     $('result-body').replaceChildren(box);
     return;
@@ -1179,5 +1205,29 @@ async function boot(){
   }
   updateMap();
   archiveTools(catalog,overview);
+  const lookup=$('profile-search');
+  lookup.disabled=false;
+  lookup.onclick=()=>{document.body.classList.remove('map-focus');openLab(4);};
+  document.addEventListener('keydown',event=>{
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){
+      event.preventDefault();lookup.click();
+    }
+  });
+  if(location.hash==='#search')lookup.click();
+  const watch=$('watch-launch');
+  watch.disabled=false;
+  let module;
+  const launchWatch=async name=>{
+    try{
+      module??=await import('./watch.js');
+      module.openWatch({state,coast,api,setAnalysis,addMessage,setMobile,openExpedition,search,chat,lookup:()=>lookup.click()},name);
+    }catch{alert('Research tools could not load. Check your connection.');}
+  };
+  watch.onclick=()=>launchWatch();
+  $('start-research').disabled=false;
+  $('start-research').onclick=()=>{$('story').close();launchWatch('Start here');};
+  const section={'#watch':'OceanWatch','#upload':'Upload','#surface':'Surface','#start':'Start here','#projects':'Projects'}[location.hash];
+  if(section)launchWatch(section);
+  if(location.hash==='#bgc')openLab(3);
 }
 await boot();

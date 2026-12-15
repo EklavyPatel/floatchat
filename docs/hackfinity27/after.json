@@ -1,0 +1,31 @@
+{
+  "snapshot": "argo-4ad69e5d0574",
+  "profiles": 295,
+  "floats": 5,
+  "timings": {
+    "single period search": {
+      "runs": 5,
+      "median_ms": 5.1,
+      "max_ms": 33.1,
+      "profiles": 3,
+      "readings": 122,
+      "transport": "ASGI"
+    },
+    "comparison": {
+      "runs": 5,
+      "median_ms": 5.6,
+      "max_ms": 44.9,
+      "profiles": 6,
+      "readings": 239,
+      "transport": "ASGI"
+    },
+    "limited conversation over MCP": {
+      "runs": 5,
+      "median_ms": 682.7,
+      "max_ms": 710.0,
+      "profiles": 6,
+      "readings": 239,
+      "transport": "MCP"
+    }
+  }
+}

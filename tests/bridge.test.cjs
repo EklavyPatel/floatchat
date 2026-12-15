@@ -35,3 +35,23 @@ test('passes only FloatChat session and returns the upstream download',async t=>
   assert.equal(res.headers['set-cookie'],session+'; Secure');
   assert.equal(Buffer.from(res.chunk).toString(),'zip');
 });
+
+test('only forwards a valid research key',async t=>{
+  const mock=t.mock.method(global,'fetch',async()=>new Response('{}'));
+  for(const key of ['a'.repeat(64),'bad']){
+    await bridge({...request,headers:{...request.headers,'x-research-key':key}},response());
+  }
+  assert.equal(mock.mock.calls[0].arguments[1].headers['x-research-key'],'a'.repeat(64));
+  assert.equal(mock.mock.calls[1].arguments[1].headers['x-research-key'],undefined);
+});
+
+test('passes bearer credentials only to the fixed backend and rejects malformed credentials',async t=>{
+  const mock=t.mock.method(global,'fetch',async()=>new Response('{}'));
+  const authorization='Bearer '+'x'.repeat(60);
+  await bridge({...request,headers:{...request.headers,authorization}},response());
+  assert.equal(mock.mock.calls[0].arguments[1].headers.authorization,authorization);
+  const denied=response();
+  await bridge({...request,headers:{...request.headers,authorization:'Basic nope'}},denied);
+  assert.equal(denied.code,401);
+  assert.equal(mock.mock.calls.length,1);
+});

@@ -13,6 +13,9 @@ from packages.ocean.science import distance_km, select_value
 from packages.ocean.chart_png import plot_png
 
 CONTEXT = {
+    "NITRATE":"Nitrate is a dissolved nutrient. Its concentration alone cannot establish productivity.",
+    "PH_IN_SITU_TOTAL":"In situ pH is logarithmic and uses the total hydrogen ion scale. Compare like scales only.",
+    "BBP700":"Particle backscatter at 700 nm describes light scattering. It is not a direct biomass measurement.",
     "TEMP": "Sunlight warms the upper ocean. Wind mixing and currents can change the vertical temperature pattern.",
     "PSAL": "Rain and river inflow can dilute seawater. Evaporation can concentrate salt, and currents move water between regions.",
     "PRES": "Pressure generally rises with the weight of water above. Here depth is calculated from pressure and latitude.",
@@ -160,6 +163,11 @@ def report(summary, brief, note=None):
     eligible = sum(b["status"] != "insufficient" for b in bands)
     flagged = sum(b["status"] == "review" for b in bands)
     y=paragraph(y,status+f" Across this profile, {eligible} of {len(bands)} sampled bands had a baseline and {flagged} warrant review.")
+    if flagged:
+        peak=max((b for b in bands if b["status"]=="review"),key=lambda b:abs(b["score"]))
+        y=paragraph(y,f"Strongest flag at {peak['low']:g}–{peak['high']:g} m. "
+                    f"Median {peak['target']:.5g} {summary['units'][0]} from {peak['observations']} reading(s), "
+                    f"departure {peak['delta']:+.4g}, score {peak['score']:+.2f}. Multiple comparisons are uncorrected.")
     y=paragraph(y,"Screen uses yearly medians of profile medians, at least five years and three floats. Review when absolute deviation reaches 3.5 times the scaled median absolute deviation. This is an exploratory check.")
     label(76,y,"Sampling and quality",28,teal)
     y=paragraph(y+46,f"QC policy {f['qc']}. Each {f['bin_m']} m band gives each profile one vote. Open circles indicate sparse sampling. Depth method {summary['depth_engine']}.")

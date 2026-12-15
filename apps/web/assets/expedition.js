@@ -4,7 +4,7 @@ import {temperatureJump} from './readings.js?v=8';
 import {diveCamera} from './dive.js';
 
 const $=id=>document.getElementById(id);
-const names={TEMP:'Temperature',PSAL:'Salinity',PRES:'Pressure',DOXY:'Oxygen',CHLA:'Chlorophyll'};
+const names={TEMP:'Temperature',PSAL:'Salinity',PRES:'Pressure',DOXY:'Oxygen',CHLA:'Chlorophyll',NITRATE:'Nitrate',PH_IN_SITU_TOTAL:'pH',BBP700:'Backscatter'};
 const pretty=n=>Number(n.toFixed(3)).toString();
 export function expedition({api,active,track,hasAI}){
   const modal=$('expedition'),stopAudio=audioControls();
@@ -141,11 +141,11 @@ export function expedition({api,active,track,hasAI}){
     }
   }
   $('request-note').onclick=researchNote;
-  async function open(science=false,id,prepare=false){
+  async function open(science=false,id,prepare=false,focusLow){
     a=active();
     if(!a?.counts.rows||a.units.length!==1)return;
     profiles=[...a.profiles].sort((a,b)=>a.time.localeCompare(b.time));
-    hit=report=inspectBand=null;
+    hit=report=null;inspectBand=focusLow==null?null:{low:focusLow,high:focusLow+25};
     picker.replaceChildren(...profiles.map(p=>new Option(p.time.slice(0,10)+' · '+p.wmo+' / '+p.cycle,p.id)));
     picker.value=profiles.find(p=>p.id===id)?.id||profiles[0].id;
     $('brief-language').value=$('language').value;

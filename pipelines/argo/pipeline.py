@@ -207,7 +207,7 @@ def priority(profile):
     return (profile["mode"] == "D", profile["source_update"], profile["mode"] == "A", profile["source_file"])
 
 
-def ingest(files, fixture=False, root=Path("data"), strict=False, *, replace_active=True, parent=None, selection=None):
+def ingest(files, fixture=False, root=Path("data"), strict=False, *, replace_active=True, parent=None, selection=None, restored=None):
     profiles = {}
     quarantine = []
     source_list = []
@@ -270,6 +270,18 @@ def ingest(files, fixture=False, root=Path("data"), strict=False, *, replace_act
              profiles=len(dataset), floats=len({p["wmo"] for p in dataset}), variables={k:len(v) for k,v in usable.items()},
              arabian_months=worthwhile, argo_source=not fixture, measurements=sum(len(p["observations"]) for p in dataset),
              sources=source_list, record_hashes=record_hashes, verification=checks, failed=quarantine)
+    if restored:
+        if revision!=restored["revision"]:
+            raise ValueError("Restored revision differs from catalog")
+        m["published"]=restored["published"]
+    previous=restored or parent or {}
+    arrivals=previous.get("arrivals",{})
+    m["arrivals"]={pid:arrivals.get(pid,previous.get("published",m["published"]))
+                   if pid in previous.get("record_hashes",{}) else m["published"] for pid in record_hashes}
+    if restored:
+        m["new_profiles"]=restored.get("new_profiles",[])
+    else:
+        m["new_profiles"]=[uid for uid in record_hashes if parent and uid not in previous["record_hashes"]]
     stats = publish(engine(write=True),m,dataset,replace_active=replace_active,expected_revision=parent["revision"] if parent else None)
     write_json(root/"manifests"/f"{revision}.json",m)
     print(json.dumps(dict(revision=revision,profiles=m["profiles"],floats=m["floats"],dates=m["dates"],
@@ -347,7 +359,7 @@ def main():
             for s in m["sources"]:
                 relative = s["path"]
                 cached = root/"cache"/cache_key(s)/Path(relative).name
-                candidates = (base/relative, base/relative.removeprefix("dac/"), cached)
+                candidates = (base/relative, base/relative.removeprefix("dac/"), cached, ARCHIVE.parent/"pilot"/Path(relative).name)
                 source = next((p for p in candidates if p.is_file() and digest(p)==s["sha256"]),None)
                 if source is None:
                     raise ValueError("Snapshot source checksum mismatch")

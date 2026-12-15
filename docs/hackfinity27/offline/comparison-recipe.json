@@ -1,0 +1,60 @@
+{
+  "snapshot": "argo-47685d35cabb",
+  "filters": {
+    "variable": "TEMP",
+    "periods": [
+      {
+        "start": "2019-02-01",
+        "end_exclusive": "2019-03-01",
+        "label": "February 2019",
+        "area": null
+      },
+      {
+        "start": "2019-07-01",
+        "end_exclusive": "2019-08-01",
+        "label": "July 2019",
+        "area": null
+      }
+    ],
+    "area": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            52.0,
+            8.0
+          ],
+          [
+            76.0,
+            8.0
+          ],
+          [
+            76.0,
+            25.0
+          ],
+          [
+            52.0,
+            25.0
+          ],
+          [
+            52.0,
+            8.0
+          ]
+        ]
+      ]
+    },
+    "point": null,
+    "radius_km": null,
+    "depth_min": 0.0,
+    "depth_max": 500.0,
+    "bin_m": 25,
+    "sparse_profiles": 3,
+    "sparse_floats": 2,
+    "qc": "strict",
+    "wmo": null,
+    "profile_ids": [],
+    "snapshot": "argo-47685d35cabb",
+    "view": "compare"
+  },
+  "method": "floatchat-1"
+}

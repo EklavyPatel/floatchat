@@ -25,12 +25,13 @@ def select_core(index, base, since, cutoff, *, baseline=False):
     """Annual regional coverage plus bounded monthly samples for the research demo."""
     targets = {("Arabian Sea","202301"), ("Arabian Sea","202307"),
                ("Equatorial Indian Ocean","202303")}
-    targets.update((region, "202307") for region in PILOT_REGIONS)
+    targets.update((region, "202307") for region in ("Bermuda","Hawaii"))
     monthly = {target: {} for target in targets}
     # Last February and July positions of the 2019 demonstration cast series.
     anchors = {"02": (64.173, 15.709), "07": (62.227, 15.541)}
     nearby = {}
     picks = {}
+    global_windows = os.getenv("ARGO_GLOBAL")=="1"
     with gzip.open(index, "rt", encoding="ascii", errors="replace") as stream:
         for row in csv.DictReader(line for line in stream if not line.startswith("#")):
             stamp = row.get("date") or ""
@@ -68,9 +69,10 @@ def select_core(index, base, since, cutoff, *, baseline=False):
                             relative = "dac/" + path
                             monthly[target][wmo] = (rank,dict(path=relative,url=f"{base}/{relative}",
                                 time=stamp,update=row.get("date_update") or stamp,region=region))
-                    if region in PILOT_REGIONS:
+                    if region in PILOT_REGIONS and not global_windows:
                         break
-                    key = (region, stamp[:4])
+                    # One latest core cast per additional window, preserving prior imports.
+                    key = (region, "latest" if region in PILOT_REGIONS else stamp[:4])
                     if key not in picks or (stamp, path) > (picks[key]["time"], picks[key]["path"][4:]):
                         relative = "dac/" + path
                         picks[key] = dict(path=relative, url=f"{base}/{relative}", time=stamp,
@@ -86,12 +88,46 @@ def select_core(index, base, since, cutoff, *, baseline=False):
     return list(unique.values())
 
 
+def select_bgc(index,base,since,cutoff):
+    """Stream the synthetic-profile index. Retain at most one candidate per study window."""
+    from packages.ocean.contracts import BGC
+    best={}
+    with gzip.open(index,"rt",encoding="ascii",errors="replace") as stream:
+        for row in csv.DictReader(line for line in stream if not line.startswith("#")):
+            stamp=row.get("date") or ""
+            update=row.get("date_update") or ""
+            path=row.get("file") or ""
+            if not (len(stamp)==len(update)==14 and stamp.isdigit() and update.isdigit()
+                    and str(since)<=stamp<=cutoff and update<=cutoff and p.INDEX_PATH.fullmatch(path)
+                    and Path(path).name.startswith(("SR","SD"))):
+                continue
+            params=(row.get("parameters") or "").split()
+            modes=(row.get("parameter_data_mode") or "").replace(" ","")
+            if len(params)!=len(modes) or not any(k in BGC and m in "AD" for k,m in zip(params,modes)):
+                continue
+            try:
+                x,y=float(row["longitude"]),float(row["latitude"])
+            except (KeyError,TypeError,ValueError):
+                continue
+            for name,(w,s,e,n) in REGIONS.items():
+                if w<=x<=e and s<=y<=n:
+                    rank=(stamp,update,path)
+                    if name not in best or rank>best[name][0]:
+                        best[name]=(rank,dict(path="dac/"+path,url=base+"/dac/"+path,
+                                              region=name,update=update,time=stamp))
+                    break
+    return [best[k][1] for k in sorted(best)]
+
+
 def preserved(root, active):
     files = {}
     for source in active["sources"]:
         rel = source["path"]
         path = (p.ARCHIVE / rel.removeprefix("dac/") if source.get("archive")
                 else root / "cache" / p.cache_key(source) / Path(rel).name)
+        if source.get("pilot"):
+            from .pilot import HERE
+            path=HERE/Path(rel).name
         if not path.is_file() or p.digest(path) != source["sha256"]:
             raise ValueError("Active source unavailable locally. Restore the source cache before syncing.")
         files[rel] = (path, source)
@@ -103,6 +139,10 @@ def update(root, since):
         raise ValueError("Low disk space. Free at least 1.4 GB before syncing.")
     active = p.bootstrap_demo(root)
     files = preserved(root, active)
+    pinned=len(files)
+    if os.getenv("ARGO_PILOT")=="1":
+        from .pilot import include
+        include(files)
     errors = []
     cutoff = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
     if not 1997 <= since <= int(cutoff[:4]):
@@ -116,7 +156,22 @@ def update(root, since):
                 raise ValueError("Empty regional selection")
             changes = [s for s in selection if s["path"] not in files or
                        files[s["path"]][1].get("index_update", "") < s["update"]]
-            if not changes:
+            limit=max(1,min(80,int(os.getenv("ARGO_BATCH_LIMIT","60"))))
+            changes=sorted(changes,key=lambda s:s["time"],reverse=True)[:limit]
+            bgc_limit=max(0,min(len(REGIONS),int(os.getenv("ARGO_BGC_LIMIT","0"))))
+            if bgc_limit:
+                index.unlink(missing_ok=True)
+                p.download(f"{index_root}/argo_synthetic-profile_index.txt.gz",index,p.MAX_INDEX)
+                candidates=select_bgc(index,base,since,cutoff)
+                if not candidates:
+                    raise ValueError("No eligible regional BGC files")
+                additions=[s for s in candidates if s["path"] not in files or
+                           files[s["path"]][1].get("index_update","")<s["update"]]
+                # Prefer windows without a previous scheduled sample when capacity is tight.
+                latest={name:max((s.get("time","") for _,s in files.values() if s.get("region")==name),
+                                 default="") for name in REGIONS}
+                changes.extend(sorted(additions,key=lambda s:latest[s["region"]])[:bgc_limit])
+            if not changes and pinned==len(files):
                 return active
             new = p.fetch(root, changes)
             break
@@ -131,7 +186,7 @@ def update(root, since):
     if len(files) > 400 or shutil.disk_usage(root).free < RESERVE + active["measurements"] * 1400:
         raise ValueError("Archive capacity reached. Increase storage or review archive limits.")
     return p.ingest(list(files.values()), root=root, strict=True, parent=active,
-                    selection=f"Retained history plus newest indexed core file per year and region since {since} "
+                    selection=f"Sparse retained samples, optional pinned and BGC windows. Target newest indexed core file per year and region since {since} "
                               "(Arabian Sea, Bay of Bengal, equatorial Indian Ocean) with up to four floats "
                               "per targeted 2023 month where covered (Arabian Sea Jan and Jul, equatorial Mar, Bermuda and Hawaii Jul) "
                               "and up to two nearby floats per February and July in 2004–2018 for 2019 comparisons")
@@ -152,6 +207,9 @@ def run(root, since, scheduled=False):
         p.write_json(status, info)
         try:
             result = update(root, since)
+            from .deliver import deliver
+            from db.store import engine
+            deliver(engine(write=True))
         except Exception as error:
             p.write_json(status, dict(info, state="failed", checked=p.now(), reason=type(error).__name__))
             raise

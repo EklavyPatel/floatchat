@@ -13,9 +13,13 @@ def command():
 
 
 def child_environment():
-    private = {"OPENAI_API_KEY", "INGEST_DATABASE_URL", "ANALYSIS_DATABASE_URL", "POSTGRES_PASSWORD",
-               "POSTGRES_INGEST_PASSWORD", "POSTGRES_SESSION_PASSWORD", "MCP_LISTEN", "MCP_ENDPOINT"}
-    return {name:value for name,value in os.environ.items() if name not in private}
+    allowed={"PATH","LANG","LC_ALL","PYTHONUTF8","HOME","TMPDIR","DATA_DIR","VECTOR_ENABLED",
+             "EMBEDDING_MODEL","EMBEDDING_REVISION","CHROMA_HOST","CHROMA_PORT","CHROMA_PATH",
+             "HF_HOME","HF_HUB_OFFLINE","TRANSFORMERS_OFFLINE","SSL_CERT_FILE","READ_DATABASE_URL"}
+    child={name:value for name,value in os.environ.items() if name in allowed}
+    if "READ_DATABASE_URL" not in child and os.getenv("DATABASE_URL"):
+        child["READ_DATABASE_URL"]=os.environ["DATABASE_URL"]
+    return child
 
 
 async def wire_calls(calls):

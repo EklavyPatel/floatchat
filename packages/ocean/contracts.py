@@ -9,7 +9,7 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-Variable = Literal["TEMP", "PSAL", "DOXY", "CHLA", "PRES"]
+Variable = Literal["TEMP", "PSAL", "DOXY", "CHLA", "PRES", "NITRATE", "PH_IN_SITU_TOTAL", "BBP700"]
 WMO = Annotated[str, Field(pattern=r"^[0-9]{5,8}$")]
 Position = tuple[
     Annotated[float, Field(ge=-180, le=180)],
@@ -23,12 +23,21 @@ VARIABLES = {
     "CHLA": {"name": "Chlorophyll-a", "unit": "mg/m³", "aliases": ["chlorophyll", "chla"]},
     "PRES": {"name": "Sea pressure", "unit": "dbar", "aliases": ["pressure", "pres"]},
 }
-BGC = {"DOXY", "CHLA"}
+VARIABLES.update({
+    "NITRATE":{"name":"Nitrate","unit":"µmol/kg","aliases":["nitrate","no3"]},
+    "PH_IN_SITU_TOTAL":{"name":"In situ pH (total scale)","unit":"total scale","aliases":["ph","acidity","ph_in_situ_total"]},
+    "BBP700":{"name":"Particle backscatter at 700 nm","unit":"m⁻¹","aliases":["backscatter","bbp700"]},
+})
+BGC = {"DOXY", "CHLA", "NITRATE", "PH_IN_SITU_TOTAL", "BBP700"}
 DOI = "https://doi.org/10.17882/42182"
 METHOD = "floatchat-1"
 DOMAIN = (35, -40, 125, 31)
 # These are sampling windows, not boundaries of entire ocean basins.
 PILOT_REGIONS = {
+    "Southern Ocean": (-180,-90,-1,-60),
+    "Arctic": (-65,66,80,90),
+    "South Pacific": (-170,-60,-135,-30),
+    "North Atlantic": (-52,38,-15,55),
     "Bermuda": (-70, 27, -59, 37),
     "Hawaii": (-165, 15, -150, 27),
 }

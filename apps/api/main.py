@@ -21,9 +21,9 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import OperationalError
 
 from apps.api import gemini
-from apps.api.conversation import REQUEST_SCOPE, Chat, apply, limited_plan, provider_plan, validate_plan
+from apps.api.conversation import unsafe_request, REQUEST_SCOPE, Chat, apply, limited_plan, provider_plan, validate_plan
 from db.store import SnapshotMissing, analyses as analysis_table, engine
-from packages.ocean.contracts import Contract, Filters, METHOD, Position, REGIONS, Variable, WMO
+from packages.ocean.contracts import BGC, Contract, Filters, METHOD, Position, REGIONS, Variable, WMO
 from packages.ocean.exports import export, methods
 from packages.ocean.query import analyze, catalog, nearest, polygon, profile, track
 from services.mcp.client import call
@@ -126,10 +126,13 @@ def create_app(db=None, planner=None):
         yield
 
     app=FastAPI(title="FloatChat",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None)
+    from apps.api.accounts import configuration
+    auth_url=configuration().get("url","")
     app.mount("/assets",StaticFiles(directory=WEB/"assets"),name="assets")
 
     @app.middleware("http")
     async def request_state(request, next_call):
+        started=perf_counter()
         request.state.request_id=secrets.token_hex(8)
         cookie=request.cookies.get(COOKIE)
         if not cookie or len(cookie)!=43 or not all(c.isalnum() or c in "-_" for c in cookie):
@@ -149,11 +152,22 @@ def create_app(db=None, planner=None):
                 return JSONResponse({"code":"body_size","message":"Invalid content length."},400)
             if not 0<=size<=150_000:
                 return JSONResponse({"code":"body_size","message":"Request exceeds 150 KB."},413)
+            # Enforce the same bound on streamed requests without Content-Length.
+            body=bytearray()
+            async for chunk in request.stream():
+                if len(body)+len(chunk)>150_000:
+                    return JSONResponse({"code":"body_size","message":"Request exceeds 150 KB."},413)
+                body.extend(chunk)
+            request._body=bytes(body)
         response=await next_call(request)
+        if response.status_code>=429:
+            LOGGER.warning(json.dumps(dict(event="request_failure",request_id=request.state.request_id,
+                route=getattr(request.scope.get("route"),"path","unknown"),code=response.status_code,
+                elapsed_ms=round(1000*(perf_counter()-started),1))))
         response.headers["X-Request-ID"]=request.state.request_id
         response.headers["X-Content-Type-Options"]="nosniff"
         response.headers["Referrer-Policy"]="strict-origin-when-cross-origin"
-        response.headers["Content-Security-Policy"]="default-src 'self'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+        response.headers["Content-Security-Policy"]=f"default-src 'self'; connect-src 'self' {auth_url}; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
         if request.url.path.startswith("/api"):
             response.headers["Cache-Control"]="no-store"
         elif request.url.path=="/" or request.url.path.endswith((".js",".css")):
@@ -226,7 +240,15 @@ def create_app(db=None, planner=None):
         return dict(catalog(db),sync=status,provider=gemini.provider())
 
     def perform(owner,filters):
-        summary,rows=analyze(db,filters)
+        # Share deterministic computation only. Every caller gets a fresh private analysis ID.
+        if not filters.snapshot:
+            with db.connect() as con:
+                from db.store import snapshot
+                filters=filters.model_copy(update={"snapshot":snapshot(con)["revision"]})
+        key=filters.model_dump_json()
+        with analyses.lock:
+            cached=analyses.cache.get(key)
+        summary,rows=cached or analyze(db,filters)
         return analyses.save(owner,summary,rows)
 
     @app.get("/api/v1/positions")
@@ -254,6 +276,13 @@ def create_app(db=None, planner=None):
     def clear(request:Request):
         analyses.clear(request.state.owner)
         return Response(status_code=204)
+
+    @app.get("/api/v1/find")
+    @app.get("/api/v1/bgc")
+    def lookup_profiles(request:Request,snapshot:str|None=None,qc:Literal["strict","delayed"]="strict",
+                        parameter:Variable|None=None,offset:int=Query(0,ge=0),q:str=Query("",max_length=120)):
+        from packages.ocean.availability import find_profiles
+        return find_profiles(db,snapshot,qc,parameter,offset,q,bgc_only=request.url.path.endswith("/bgc"))
 
     @app.get("/api/v1/profiles/{profile_id}")
     def get_profile(profile_id:str,variable:Variable|None=None,qc:Literal["strict","delayed"]="strict",snapshot:str|None=None):
@@ -379,6 +408,8 @@ def create_app(db=None, planner=None):
         default=Filters.model_validate(description["default"])
         current=chat.context
         previous=None
+        if unsafe_request(chat.message):
+            return dict(status="unsupported",provider="local",message=REQUEST_SCOPE,sources=[])
         if chat.analysis_id:
             previous,_=await run_in_threadpool(analyses.get,owner,chat.analysis_id,db)
             current=current or Filters.model_validate(previous["filters"])
@@ -437,8 +468,9 @@ def create_app(db=None, planner=None):
             different=current and current.area and current.area.model_dump(mode="json")!=proposed
             if different or plan.region=="Equatorial Indian Ocean":
                 w,s,e,n=REGIONS[plan.region]
-                return dict(base,status="clarify",message=f"Use {plan.region} ({abs(s):g}°{'S' if s<0 else 'N'} to {n:g}°N, "
-                            f"{w:g}°E to {e:g}°E)?",confirm_region=True,proposed_area=proposed,
+                def coord(x,letters):
+                    return f"{abs(x):g}°{letters[int(x>=0)]}"
+                return dict(base,status="clarify",message=f"Use {plan.region} ({coord(s,'SN')} to {coord(n,'SN')}, {coord(w,'WE')} to {coord(e,'WE')})?",confirm_region=True,proposed_area=proposed,
                             options=["Apply proposed area","Keep current area"])
         filters=apply(plan,current,default)
         results=[]
@@ -463,7 +495,7 @@ def create_app(db=None, planner=None):
             if not c["rows"]:
                 span=description["snapshot"]["dates"]
                 part+=f" The snapshot spans {span[0][:10]} to {span[1][:10]}."
-                if result["filters"]["variable"] in {"DOXY","CHLA"}:
+                if result["filters"]["variable"] in BGC:
                     part+=" This variable requires adjusted values, accepted QC and declared units."
             parts.append(part)
         if results[0]["counts"]["rows"] and len(results[0]["units"])==1:
@@ -472,6 +504,13 @@ def create_app(db=None, planner=None):
         return dict(base,status="complete" if any(r["counts"]["rows"] for r in results) else "no_data",
                     message=" ".join(parts),analysis=results[0],alternatives=results[1:],transport=transport)
 
+    from apps.api import monitor
+    from apps.api import release
+    release.register(app,db,analyses)
+    monitor.register(app,db,session_db or db,analyses)
+    from apps.api import projects, investigate
+    projects.register(app,db,session_db or db,analyses)
+    investigate.register(app,db,analyses,perform)
     return app
 
 
