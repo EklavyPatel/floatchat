@@ -8,8 +8,16 @@ This page updates the earlier [development report](REPORT.md). The public build 
 - [x] Evaluate six public Gemini requests with an independent NetCDF calculation.
 - [x] Add CSV inspection, optional verified identities, NOAA comparison and a first-use guide.
 - [x] Run offline regressions, mock authentication, local snapshot verification and responsive browser checks.
-- [ ] Confirm hosted readiness, scheduled workflow and the active data version following promotion.
+- [x] Confirm hosted readiness, scheduled workflow and the active data version following promotion.
 - [ ] Exercise a confirmed user session with consent and connect persistent application storage before relying on project or alert retention.
+
+## Hosted evidence
+
+The [code release](https://github.com/EklavyPatel/floatchat/commit/665635b2e2bb937abef1643162030da0e18263fe) triggered a [successful refresh](https://github.com/EklavyPatel/floatchat/actions/runs/49540992533). The [snapshot commit](https://github.com/EklavyPatel/floatchat/commit/2369a37efa76f9ff8c3d6b58baec81ce84d1d50f) changed only the deployment pointer. The [Render website](https://floatchat-ocean.onrender.com/#start) served argo-dc35d4a9f040 with ready status and a successful catalog sync dated 2026-12-15 at 12:36 UTC. The separate Vercel upload still showed an earlier interface.
+
+At this revision the API reported 446 profiles, 84 floats and 288,259 measurement records from July 2004 to December 2026. The newest sample was measured at 09:55 UTC on 15 December. Archive search found oxygen on five profiles, chlorophyll and backscatter on four each, nitrate on three and pH on two. These counts overlap.
+
+For temperature from 0 to 500 m, OceanWatch assessed 335 bands and flagged 36 for review across the archive. The latest publication added 17 profiles in this window and zero newly flagged bands. This does not establish normal conditions. The comparison endpoint returned six pairs at the 100 m target. Production browser checks covered onboarding, the projects panel, search for South Pacific pH, a four-row public CSV sample and a dive from a surface pair to the 104.357 m observation. These checks do not validate sign-up, email delivery or retention.
 
 ## Try the release
 

@@ -1,8 +1,8 @@
 # FloatChat public demo
 
-Open [the Vercel website](https://floatchat-ocean-nine.vercel.app/) or check [API readiness](https://floatchat-ocean.onrender.com/health/ready). The first request after inactivity can take a minute. If the startup banner persists, open readiness and then reload the site.
+Open [the current Render website](https://floatchat-ocean.onrender.com/#start) or check [API readiness](https://floatchat-ocean.onrender.com/health/ready). The first request after inactivity can take a minute. If the startup banner persists, open readiness and then reload the site.
 
-Vercel serves apps/web and forwards API calls through api/bridge.js to the Singapore Render service. The gateway preserves the FloatChat session cookie and streams exports. The free Render instance uses the checked-in Argo files plus the active Supabase snapshot and rebuilds SQLite during deployment. A restart can clear sessions. Download a recipe before sharing an analysis. Gemini is configured on Render. Keep the key exclusively on the backend. See [provider setup](DEPLOYMENT.md#gemini-on-render-or-locally).
+Render serves the complete app. The separately uploaded Vercel site serves an older copy of apps/web and forwards API calls through api/bridge.js to the Singapore Render service. The gateway preserves the FloatChat session cookie and streams exports. The free Render instance uses the checked-in Argo files plus the active Supabase snapshot and rebuilds SQLite during deployment. A restart can clear sessions. Download a recipe before sharing an analysis. Gemini is configured on Render. Keep the key exclusively on the backend. See [provider setup](DEPLOYMENT.md#gemini-on-render-or-locally).
 
 ## Deployment status
 

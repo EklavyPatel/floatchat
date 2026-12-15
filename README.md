@@ -1,14 +1,14 @@
 # FloatChat
 
-**Hackfinity27 development build** · [Run locally and review the checklist](docs/hackfinity27/REPORT.md) · [Historical demonstration](docs/hackfinity27/DEMO.md) · [Validation](docs/hackfinity27/VALIDATION.md). Public links below refer to the earlier release.
+[Open FloatChat](https://floatchat-ocean.onrender.com/#start) · [Search profiles](https://floatchat-ocean.onrender.com/#search) · [OceanWatch](https://floatchat-ocean.onrender.com/#watch) · [Surface comparison](https://floatchat-ocean.onrender.com/#surface)
 
-[Open the public demo](https://floatchat-ocean-nine.vercel.app/) · [Hosting and daily imports](docs/HOSTING.md)
+**Hackfinity27** · [Release checks and limitations](docs/hackfinity27/RELEASE.md) · [Implementation](docs/hackfinity27/REPORT.md) · [Historical demonstration](docs/hackfinity27/DEMO.md) · [Scientific methods](docs/hackfinity27/VALIDATION.md) · [Daily imports](docs/HOSTING.md)
 
 Explore Indian Ocean Argo profiles and July 2023 samples near Bermuda and Hawaii on a satellite globe, compare sampled depths in 3D and trace every result to its NetCDF source. FloatChat was inspired by SIH25040 from MoES and INCOIS. It is an independent project.
 
 Choose **Ocean X-Ray** below the map to dive through a full profile. **Scientist** explains the active analysis, checks historical coverage and exports a PDF. See the [90-second demo and scientific methods](docs/EXPEDITION.md).
 
-[Open the cinematic comparison](https://floatchat-ocean-nine.vercel.app/#story) or [skip to the workspace](https://floatchat-ocean-nine.vercel.app/#workspace). In the workspace choose **Bermuda vs Hawaii** to compare two bounded sampling windows for July 2023. Use **Data sources → Where does my data go?** to inspect the storage and AI workflow.
+[Open the cinematic comparison](https://floatchat-ocean.onrender.com/#story) or [skip to the workspace](https://floatchat-ocean.onrender.com/#workspace). In the workspace choose **Bermuda vs Hawaii** to compare two bounded sampling windows for July 2023. Use **Data sources → Where does my data go?** to inspect the storage and AI workflow.
 
 For a standalone demo after local data setup, run `.venv/bin/python -m scripts.build_story`. Open `docs/hackathon/ocean-story.html` directly. The story uses six fixed profiles of WMO 2902269 and works without the API. Chat and new searches require the workspace.
 
@@ -18,10 +18,15 @@ Requires Python 3.14 with `venv` and `make`. Chrome or Chromium is used for brow
 
 ```sh
 make setup
+make migrate
+.venv/bin/python -m pipelines.argo.pilot
+make verify-data
 make demo
 ```
 
 Open **http://127.0.0.1:8050**. `make demo` migrates SQLite, imports the bundled original NetCDF files and starts FastAPI. A repeat launch keeps an active verified Argo snapshot. An explicit `make demo-data` selects the bundled archive. API documentation is at **http://127.0.0.1:8050/docs**. After package installation, the bundled archive, coastline, local planner and read-only MCP service run offline.
+
+The pilot step includes pinned BGC profiles for offline use. Open **Search** or press **Ctrl+K** and try `pH South Pacific`. If the active float has no usable readings for a parameter, search across the archive and open a match. Running only `make demo` on an empty database starts with the smaller core archive.
 
 ### Use the globe and depth slices
 
@@ -32,9 +37,7 @@ Open **http://127.0.0.1:8050**. `make demo` migrates SQLite, imports the bundled
 
 ### Hosted observations
 
-[Daily GDAC imports](https://github.com/EklavyPatel/floatchat/actions/workflows/argo.yml) select one indexed core file per Indian Ocean region and year since 2021, retaining past imports and bounded study samples. The first cloud release, `argo-a260ae63ad82`, includes 327 profiles from 23 floats through 13 December 2026. This is a sparse selection. Check [the active snapshot](https://floatchat-ocean-nine.vercel.app/api/v1/catalog) for current coverage. Open the newest month to inspect recent readings. The default comparison uses earlier dates with overlapping samples.
-
-### Rolling archive on Linux
+[Daily GDAC imports](https://github.com/EklavyPatel/floatchat/actions/workflows/argo.yml) retain earlier samples and check nine geographic windows for core and biogeochemical profiles. Coverage is sparse. Check the [active snapshot](https://floatchat-ocean.onrender.com/api/v1/catalog) and use the Health tab in OceanWatch to inspect update dates. The default comparison uses earlier dates with overlapping samples.
 
 Run `make live` instead of `make demo` for a local site with a background GDAC updater. Keep the terminal open. It checks on launch when due, then every 24 hours after success. A failed remote check retains the previous archive and retries in an hour. Install `netCDF4` for files outside the classic format. Use `make sync SINCE=2015` for a one-time historical extension. See [deployment notes](docs/DEPLOYMENT.md#scheduled-archive) for storage and coverage limits.
 
@@ -64,7 +67,7 @@ The bundled offline revision is **`argo-4ad69e5d0574`** with **295 profiles from
 
 ### Model and retrieval
 
-Without an API key, the assistant displays **Limited mode**. It parses supported starter questions, date and depth filters, named regions, float IDs and simple follow-ups. It executes the same read-only MCP analysis tools used with the provider. The [public demo](https://floatchat-ocean-nine.vercel.app/) uses Gemini for structured planning, chart interpretation and research notes. Choose **Run research demo** to compare two periods, open Ocean X-Ray and prepare a PDF. In **Ocean scientist**, choose a depth band under **Historical check** and inspect the profile behind it. See the [English, Hindi, Gujarati and Tamil examples](docs/EXPEDITION.md#language-and-voice). The server calculates the numbers and checks the observation selected by Gemini. OpenAI remains an optional planner. See [integration setup](docs/DEPLOYMENT.md).
+Without an API key, the assistant displays **Limited mode**. It parses supported starter questions, date and depth filters, named regions, float IDs and simple follow-ups. It executes the same read-only MCP analysis tools used with the provider. The [public demo](https://floatchat-ocean.onrender.com/) uses Gemini for structured planning, chart interpretation and research notes. Choose **Run research demo** to compare two periods, open Ocean X-Ray and prepare a PDF. In **Ocean scientist**, choose a depth band under **Historical check** and inspect the profile behind it. See the [English, Hindi, Gujarati and Tamil examples](docs/EXPEDITION.md#language-and-voice). The server calculates the numbers and checks the observation selected by Gemini. OpenAI remains an optional planner. See [integration setup](docs/DEPLOYMENT.md).
 
 ### Data and tests
 
