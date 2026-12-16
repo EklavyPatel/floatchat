@@ -39,12 +39,14 @@ def test_verified_identity_never_falls_back(client_factory,monkeypatch):
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY","sb_secret_test")
     assert not accounts.configuration()
     monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY","sb_publishable_test")
-    def confirm(url,headers,**kw):
-        assert url=='https://'+'a'*20+'.supabase.co/auth/v1/user'
+    def confirm(url,headers,json,**kw):
+        assert url=='https://'+'a'*20+'.supabase.co/rest/v1/rpc/floatchat_workspace'
+        assert headers['apikey']=='sb_publishable_test'
         ok=headers['Authorization'].endswith('x')
-        return httpx.Response(200 if ok else 401,request=httpx.Request('GET',url),
-          json={'id':'735ac03a-ef58-4bd4-871b-508887e609f5','email_confirmed_at':'2025-02-01'})
-    monkeypatch.setattr(accounts.httpx,'get',confirm)
+        assert json['op'] in ('create','projects')
+        result={'id':'mock-project'} if json['op']=='create' else [{'id':'mock-project'}]
+        return httpx.Response(200 if ok else 401,request=httpx.Request('POST',url),json=result)
+    monkeypatch.setattr(accounts.httpx,'post',confirm)
     async def run():
         async with client_factory() as client:
             path='/api/v1/projects'

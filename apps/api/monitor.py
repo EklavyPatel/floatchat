@@ -18,9 +18,12 @@ from db.watch import screens,rules,alerts
 from packages.ocean.watch import Rule,parse_rule
 from packages.ocean.contracts import Contract,REGIONS,VARIABLES,Variable
 from apps.api import gemini
+from apps.api.accounts import uses_cloud, workspace
 
 def actor(request):
     if "authorization" in request.headers:
+        if uses_cloud(request):
+            raise HTTPException(401,"Use account storage for signed-in requests.")
         from apps.api.accounts import verified_user
         return verified_user(request.headers["authorization"])
     key=request.headers.get("x-research-key","")
@@ -140,6 +143,8 @@ def register(app,db,session,analyses):
 
     @app.get("/api/v1/rules")
     def inbox(request:Request):
+        if uses_cloud(request):
+            return workspace(request,"rules")
         who=actor(request)
         with session.connect() as con:
             return dict(rules=[dict(id=r.id,**r.data) for r in con.execute(select(rules).where(rules.c.owner==who))],
@@ -148,8 +153,14 @@ def register(app,db,session,analyses):
 
     @app.post("/api/v1/rules")
     def save(request:Request,body:Rule,id:str|None=None):
-        who=actor(request)
         analyses.rate(request.state.owner)
+        if uses_cloud(request):
+            if body.channel!="in-app":
+                raise HTTPException(403,"Personal accounts support in-app notifications.")
+            record=body.model_dump(mode="json")
+            result=workspace(request,"save_rule",id=id,data=record)
+            return dict(id=result["id"],**record)
+        who=actor(request)
         if body.channel!="in-app" and who!=os.getenv("WATCH_OPERATOR_HASH"):
             raise HTTPException(403,"External delivery requires a verified operator route.")
         record=body.model_dump(mode="json")
@@ -167,6 +178,8 @@ def register(app,db,session,analyses):
 
     @app.delete("/api/v1/rules/{id}")
     def remove(request:Request,id:str):
+        if uses_cloud(request):
+            return workspace(request,"delete_rule",id=id)
         with session.begin() as con:
             changed=con.execute(delete(rules).where(rules.c.owner==actor(request),rules.c.id==id))
             if not changed.rowcount:

@@ -89,8 +89,8 @@ def pairs(db,revision,depth):
 
 
 def register(app,db,analyses):
-    from apps.api.accounts import configuration
-    app.get("/api/v1/account")(configuration)
+    from apps.api import accounts
+    accounts.register(app, analyses)
 
     @app.post("/api/v1/inspect-csv")
     def inspect(request:Request, body:Upload):

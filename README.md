@@ -12,6 +12,10 @@ Choose **Ocean X-Ray** below the map to dive through a full profile. **Scientist
 
 For a standalone demo after local data setup, run `.venv/bin/python -m scripts.build_story`. Open `docs/hackathon/ocean-story.html` directly. The story uses six fixed profiles of WMO 2902269 and works without the API. Chat and new searches require the workspace.
 
+## Save your research
+
+[Open Projects](https://floatchat-ocean.onrender.com/#projects) to work as a guest or sign in when account storage is enabled. Guest projects are temporary. Signed-in workspaces keep personal defaults, shared investigations and OceanWatch rules across devices. See [account setup, privacy and limits](docs/ACCOUNTS.md).
+
 ## Find help in FloatChat
 
 Choose **Docs** on the homepage, in the workspace or in OceanWatch. The **?** beside a result title or in Ocean X-Ray opens help for that view. Search for a feature, a scientific term or a problem such as “no reading”. Select an article or press Enter for the first match. Close Docs to return to your place. Use **Search** beside Filters for actual ocean measurements.

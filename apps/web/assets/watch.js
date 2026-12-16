@@ -45,8 +45,11 @@ function identity(){
   return key;
 }
 async function request(path,data,method){
-  const r=await fetch('/api/v1/'+path,{method:method||(data?'POST':'GET'),headers:{
-    ...(accountToken?{'Authorization':'Bearer '+accountToken}:{'x-research-key':identity()}),'content-type':'application/json'},body:data?JSON.stringify(data):undefined,signal:task.signal});
+  const scoped=/^(projects|preferences|rules)(?:[/?]|$)/.test(path)&&path!=='rules/parse';
+  if(scoped&&accountToken&&temporarySession)path+=(path.includes('?')?'&':'?')+'storage=temporary';
+  const credentials=scoped?(accountToken?{Authorization:'Bearer '+accountToken}:{'x-research-key':identity()}):{};
+  const r=await fetch('/api/v1/'+path,{redirect:'error',method:method||(data?'POST':'GET'),headers:{
+    ...credentials,'content-type':'application/json'},body:data?JSON.stringify(data):undefined,signal:task.signal});
   const result=await r.json();
   if(!r.ok)throw Error(result.message||'Request failed');
   return result;
@@ -100,7 +103,7 @@ function metrics(pairs){
   return row;
 }
 function dashboard(health=false){
-  const param=parameters('TEMP'),area=regions(''),low=num(0),high=num(500);
+  const param=parameters(focusDemo?'TEMP':prefs.parameter||'TEMP'),area=regions(prefs.region||''),low=num(0),high=num(500);
   const preset=focusDemo;
   focusDemo=false;
   if(preset){area.value='Arabian Sea';low.value=475;high.value=500;}
@@ -204,10 +207,10 @@ function dashboard(health=false){
 async function rulePage(){
   const message=node('textarea');
   message.value='Notify me whenever the temperature between 50 and 100 metres in the Arabian Sea exceeds its seasonal baseline by 2°C.';
-  const parameter=parameters('TEMP'),region=regions('Arabian Sea',true),low=num(50),high=num(100);
+  const parameter=parameters(prefs.parameter||'TEMP'),region=regions(prefs.region||'Arabian Sea',true),low=num(50),high=num(100);
   const metric=select([['Absolute value','value'],['Seasonal departure','delta'],['Robust score','score']],'delta');
   const direction=select(['above','below']),threshold=num(2,'any'),frequency=select(['hourly','daily','weekly'],'daily');
-  const severity=select(['info','review','high'],'review'),channel=select(['in-app','email','telegram']);
+  const severity=select(['info','review','high'],'review'),channel=select(accountToken?['in-app']:['in-app','email','telegram']);
   const form=node('div','','ow-form'),inputs={parameter,region,low,high,metric,direction,threshold,frequency,severity,channel};
   let edit=null,boundary,paused=false;
   const save=button('Create rule',async()=>{
@@ -229,9 +232,12 @@ async function rulePage(){
   }
   for(const [k,input] of Object.entries(inputs))form.append(field(({low:'From (m)',high:'To (m)',frequency:'Cooldown'})[k]||k[0].toUpperCase()+k.slice(1),input));
   const response=await request('rules');
-  body.append(title('Research alerts'),field('Describe a rule',message),button('Preview rule',async()=>fill(await request('rules/parse',{message:message.value}))),
-    form,para('Applies to each full 25 m band. Thresholds use the parameter unit or a signed robust score. Match newly indexed profiles measured in the last 30 days. External channels require an operator-approved recipient.'),save,
-    node('h3','Saved rules · private to this browser'));
+  body.append(title('Research alerts'),temporarySession?
+    para('Temporary account rules reset on redeploy. Scheduled monitoring needs account storage.'):accountToken?
+    para('Your account inbox updates after the archive refresh. Cooldown limits repeats and does not set the refresh schedule.'):
+    panel(para('Guest rules are temporary. Sign in from Projects for scheduled monitoring across devices.'),button('Open Projects',()=>show('Projects'))),field('Describe a rule',message),button('Preview rule',async()=>fill(await request('rules/parse',{message:message.value}))),
+    form,para('Applies to each full 25 m band. Thresholds use the parameter unit or a signed robust score. Match newly indexed profiles measured in the last 30 days.'),save,
+    node('h3',accountToken?'My monitoring rules':'Saved rules · guest'));
   for(const r of response.rules){
     const {id,...rule}=r;
     body.append(panel(para([r.region||'Custom area',r.parameter,r.low+'–'+r.high+' m',r.metric,r.direction,r.threshold,r.frequency,r.channel,r.severity].join(' · ')),
@@ -243,13 +249,15 @@ async function rulePage(){
   for(const r of response.history){
     const e=r.event,b=e.bands[0];
     body.append(panel(para(r.rule.severity+' · '+e.measured.slice(0,10)+' · '+e.parameter+' '+fmt(b.value)+' '+e.unit+' · WMO '+e.wmo),
-      para(e.source+' · '+b.low+'–'+b.high+' m · '+r.delivery+' · '+new Date(r.created*1000).toLocaleString())));
+      para('Received '+e.received.slice(0,10)+' · '+e.source+' · '+b.low+'–'+b.high+' m · '+r.delivery+' · '+new Date(r.created*1000).toLocaleString())));
   }
 }
 
 const pages={'OceanWatch':()=>dashboard(),'Health':()=>dashboard(true),'Alerts':rulePage};
 async function show(name){
   task?.abort();task=new AbortController();const running=task;
+  $('ow-account').textContent=accountToken?'My account':'Guest · Projects';
+  $('ow-account').onclick=()=>show('Projects');
   $('ow-docs').dataset.docs=({'OceanWatch':'watch','Start here':'start'})[name]||name.toLowerCase();
   tab=name;body.replaceChildren();modal.scrollTop=0;status.textContent='Reading the archive…';
   $('ow-tabs').replaceChildren(...Object.keys(pages).map(key=>{
@@ -300,33 +308,54 @@ function investigate(){
     }),progress);
 }
 async function projects(){
-  body.append(title('Private research projects'),
-    para('Export a copy after each session. The public demo resets stored work on redeploy.'),
-    accountToken?button('Sign out of account',signOut):await accountTools());
+  body.append(title('Private research projects'));
+  const account=node('div');
+  body.append(account);
+  if(accountToken){
+    account.append(button('Sign out of account',signOut));
+    if(temporarySession){
+      account.prepend(para('Temporary account session · Export before leaving. Projects and rules can reset on redeploy and will not transfer to cloud storage.'));
+    }else{
+      applyPreferences(await request('preferences'));
+      account.prepend(personalSettings());
+    }
+  }else{
+    account.append(para('Guest mode · You can use every research tool without signing in. Export your projects before leaving. Guest data can reset on redeploy.'));
+    const slot=para('Checking account availability…');
+    account.append(slot);
+    accountTools().then(el=>slot.replaceWith(el)).catch(()=>slot.textContent='Account service unavailable. Guest projects still work.');
+  }
   const projects=await request('projects'),newTitle=node('input'),token=node('input'),entries=node('div');
+  newTitle.maxLength=96;token.maxLength=64;
   newTitle.placeholder='Project title';token.placeholder='One-time invitation';
   const choose=select(projects.map(p=>[p.title,p.id]),projectId||projects[0]?.id);
   if(choose.selectedIndex===-1&&projects.length)choose.selectedIndex=0;
-  body.append(para(accountToken?'Signed in · verified account.':'Access follows this browser key. Clearing site storage can permanently remove your access. Share only through invitations.'),
+  const actions=node('div','','ow-form');
+  body.append(actions);
+  actions.append(
     field('New project',newTitle),button('Create',async()=>{
-      projectId=(await request('projects',{title:newTitle.value})).id;await show('Projects');
-    }),field('Invitation',token),button('Accept invitation',async()=>{
+      if(!newTitle.value.trim())throw Error('Give your project a title.');
+      projectId=(await request('projects',{title:newTitle.value.trim()})).id;await show('Projects');
+    },'action'),field('Invitation',token),button('Accept invitation',async()=>{
       projectId=(await request('projects/join',{token:token.value.trim()})).id;await show('Projects');
     }));
+  body.append(para(accountToken?'Use a code from another signed-in researcher.':'Guest invitations work between guest browsers. Clearing site storage removes access.'));
   if(!projects.length)return;
   body.append(field('Project',choose),entries);
   async function load(){
     projectId=choose.value;
-    const path='projects/'+projectId,record=await request(path);
-    if(projectId!==choose.value)return;
+    const id=choose.value,path='projects/'+id;
+    entries.replaceChildren(para('Opening project…'));
+    const record=await request(path);
+    if(id!==choose.value)return;
     entries.replaceChildren(node('h3',record.title+' · '+record.role));
     if(record.role==='owner'){
       const role=select(['viewer','editor']),answer=node('input');answer.readOnly=true;
-      entries.append(field('Access for 30 days',role),button('Create one-time invitation',async()=>{
+      entries.append(details('Manage access',[field('Access for 30 days',role),button('Create one-time invitation',async()=>{
         answer.value=(await request(path+'/invite?role='+role.value,{})).token;answer.select();
       }),field('Private code · expires in 24 h',answer),button('Revoke all access',async()=>{
         if(confirm('Revoke every collaborator and unused invitation?')){await request(path+'/members',null,'DELETE');await load();}
-      }));
+      })]));
     }
     if(record.role!=='viewer'){
       const note=node('textarea'),transcript=node('input'),bookmark=node('input');
@@ -335,22 +364,29 @@ async function projects(){
         field(selected?'Include selected watch band · '+selected.low+' m':'No watch selection',bookmark),
         button('Save current investigation',async()=>{
           await request(path,{note:note.value,conversation:transcript.checked?$('messages').innerText.slice(0,8000):'',
-            view:app.state.tab,analysis_id:app.state.active.id,bookmark:bookmark.checked?selected:null});
+            view:app.state.tab,analysis_id:app.state.active?.id,bookmark:bookmark.checked?selected:null});
           await load();
         },'action'));
     }
     entries.append(button('Export project JSON',()=>download('research-project.json',record)));
+    if(record.role==='owner')entries.append(button('Delete project',async()=>{
+      if(!confirm('Permanently delete this project, all entries and shared access?'))return;
+      await request(path,null,'DELETE');projectId=null;await show('Projects');
+    }));
     for(const item of record.entries){
       const row=panel(node('h3',item.note||item.view),para(new Date(item.created*1000).toLocaleString()+' · '+(item.revision||'')));
       if(item.conversation)row.append(details('Conversation',[node('pre',item.conversation)]));
-      if(item.recipe)row.append(button('Reopen saved filters',async()=>{
-        const a=await request('search',item.recipe);modal.close();app.setAnalysis(a);
+      const changed=item.revision&&item.revision!==app.state.catalog.snapshot.revision;
+      if(changed)row.append(para('The archive has changed. Running these filters again can produce different results.'));
+      if(item.recipe)row.append(button(changed?'Run filters on latest archive':'Reopen saved filters',async()=>{
+        const a=await request('search',{...item.recipe,snapshot:app.state.catalog.snapshot.revision});modal.close();app.setAnalysis(a);
         const target=Array.from(document.querySelectorAll('#tabs button')).find(b=>b.dataset.tab===item.view);
         if(target)target.click();$('fit').click();
       }));
-      if(item.bookmark)row.append(button('Reopen bookmarked depth',async()=>{
+      if(item.bookmark)row.append(button(changed?'Find bookmarked profile in latest archive':'Reopen bookmarked depth',async()=>{
         const b=item.bookmark;
-        const profile=await request('watch/'+encodeURIComponent(b.profile)+'/'+encodeURIComponent(b.parameter)+'?revision='+encodeURIComponent(b.revision));
+        const profile=await request('watch/'+encodeURIComponent(b.profile)+'/'+encodeURIComponent(b.parameter)+'?revision='+encodeURIComponent(app.state.catalog.snapshot.revision));
+        if(!profile.bands.some(band=>band.low===b.low&&band.high===b.high))throw Error('This depth is unavailable in the active archive.');
         const day=profile.measured.slice(0,10);
         const result=await request('search',{profile_ids:[profile.profile],snapshot:profile.revision,variable:profile.parameter,depth_min:b.low,depth_max:b.high,
           periods:[{start:day,end_exclusive:new Date(Date.parse(day)+86400000).toISOString().slice(0,10)}]});
@@ -414,10 +450,36 @@ function demonstration(){
 }
 Object.assign(pages,{Projects:projects,Investigate:investigate,Events:events,Demo:demonstration});
 
-let accountToken='';
+let accountToken='',prefs={},guestLanguage='',temporarySession=false;
+function applyPreferences(saved){
+  prefs=saved;
+  if(saved.language){
+    $('language').value=saved.language;
+    $('language').onchange();
+  }
+}
+function personalSettings(){
+  const name=node('input'),language=$('language').cloneNode(true);
+  name.maxLength=60;name.value=prefs.name;name.placeholder='Optional';
+  language.removeAttribute('id');language.removeAttribute('aria-label');language.value=prefs.language;
+  const region=regions(prefs.region),param=parameters(prefs.parameter),form=node('div','','ow-form');
+  const saved=para('');saved.setAttribute('role','status');
+  const heading=node('h3',prefs.name?'Welcome, '+prefs.name:'Your research account');
+  form.append(field('Display name',name),field('Question language',language),field('OceanWatch region',region),
+    field('Measurement',param),button('Save defaults',async()=>{
+      const result=await request('preferences',{name:name.value.trim(),language:language.value,region:region.value,parameter:param.value});
+      applyPreferences(result);
+      heading.textContent=prefs.name?'Welcome, '+prefs.name:'Your research account';
+      saved.textContent='Saved. OceanWatch and Health will open with your defaults.';
+    },'action'));
+  return panel(heading,para('Projects, preferences and monitoring rules follow your account. Reloading ends this tab’s session.'),
+    details('Personalize your workspace',[form,saved]),button('My monitoring rules',()=>show('Alerts')));
+}
 async function accountTools(){
   const config=await request('account');
   if(!config.url)return para('Guest access only on this installation. Keep your browser key and export your findings.');
+  if(config.ready&&tab==='Projects'&&!accountToken)$('ow-account').textContent='Guest · Sign in';
+  if(!config.ready&&!config.temporary)return para('Account storage is unavailable. You can continue as a guest.');
   const email=node('input'),password=node('input'),message=para('');
   email.type='email';password.type='password';
   email.autocomplete='email';password.autocomplete='current-password';
@@ -434,17 +496,26 @@ async function accountTools(){
       const data=await r.json();
       if(!r.ok){message.textContent='Unable to sign in. Check email confirmation, password or account settings.';return;}
       if(!data.access_token){message.textContent='Check your inbox for a confirmation link, then sign in.';return;}
+      if(task.signal.aborted||!message.isConnected)return;
+      guestLanguage=$('language').value;
+      temporarySession=!!config.temporary;
       accountToken=data.access_token;
       projectId=null;await show('Projects');
     }finally{password.value='';}
   }
-  return details('Sign in or create an account',[para('Your credentials go directly to Supabase. Projects and alerts use separate guest and account identities. Reloading ends this tab’s signed-in session.'),
-    field('Email',email),field('Password',password),button('Sign in',()=>authorize(false)),
-    button('Create account',()=>authorize(true)),message]);
+  const form=node('div','','ow-form');
+  form.append(field('Email',email),field('Password',password),button('Sign in',()=>authorize(false),'action'),
+    button('Create account',()=>authorize(true)));
+  const box=details(config.temporary?'Sign in · temporary storage':'Sign in or create an account',[para(config.temporary?
+    'Cloud storage is pending activation. Signed-in work can reset on redeploy. Export before leaving. Scheduled alerts are unavailable.':
+    'Save projects and monitor new readings across devices. Guest work stays separate. Supabase handles passwords. Confirm your email before signing in.'),form,message]);
+  box.classList.add('ow-panel');
+  return box;
 }
 async function signOut(){
   const token=accountToken;
-  accountToken='';projectId=null;selected=null;
+  accountToken='';temporarySession=false;projectId=null;selected=null;
+  applyPreferences({language:guestLanguage});prefs={};
   body.replaceChildren();
   try{
     const c=await request('account');
@@ -524,6 +595,7 @@ function start(){
     ['Find a measurement','Search by float, region or parameter. Try “oxygen” to see only profiles with usable readings.',()=>{modal.close();app.lookup();}],
     ['Compare ocean layers','Match historical surface temperatures with readings below the surface.',()=>show('Surface')],
     ['Explore OceanWatch','Check how individual profiles compare with earlier years in the same month.',()=>show('OceanWatch')],
+    ['Save a project','Keep notes and charts as a guest or sign in to return on another device.',()=>show('Projects')],
     ['Take the guided tour','Follow a 2019 Arabian Sea investigation through to the research report.',()=>show('Demo')]
   ])grid.append(panel(button(name,fn,'action'),para(description)));
   body.append(grid);

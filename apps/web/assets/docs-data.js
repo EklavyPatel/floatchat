@@ -186,7 +186,7 @@ guide('alerts',watch,'Set a research alert','alerts alert notifications create s
     'Open Alerts. Use the example sentence and choose Preview rule, or fill in the fields yourself.',
     'Choose Seasonal departure to compare with the usual value. Choose Absolute value for a fixed threshold. Check the direction, units and region.',
     'Choose an in-app cooldown and Create rule. Use the saved rules to edit, pause or delete it. Check Inbox for matches.'
-  ],'Cooldown limits repeats. Each 25 m band is checked separately. The public demo can lose rules on redeploy and cannot guarantee ongoing delivery. Email and Telegram require operator setup.',
+  ],'Sign in before saving for scheduled monitoring. Guest rules are temporary. Each 25 m band is checked separately. The cooldown limits repeats across archive updates. Open Alerts to read your account inbox.',
   'Open Alerts',['baseline','projects','health']);
 
 guide('xray',work,'Ocean X-Ray and Scientist','ocean xray x ray dive underwater 3d scientist water layers research pdf',
@@ -221,12 +221,12 @@ guide('investigate',work,'Run an investigation','investigate research agent scie
   ],'A flag on one profile cannot establish a regional trend. Check nearby profiles and other years before drawing a wider conclusion.',
   'Open Investigate',['baseline','projects','export']);
 
-guide('projects',work,'Save and share a project','project workspace save bookmark log in sign in account invite collaborator notes private export json',
+guide('projects',work,'Save and share a project','project workspace save bookmark log in sign in account invite collaborator notes private export json personal preferences defaults language',
   'Projects keep notes, filters and optional conversations together. Guest projects belong to this browser. A signed-in account has a separate collection.',[
-    'Choose Projects. Sign in if available or continue as a guest. Enter a title and choose Create.',
+    'Open OceanWatch → Projects. Continue as a guest or sign in to save across devices. Confirm your email when creating an account. Enter a project title and choose Create.',
     'Add a note, choose whether to include the conversation or a selected watch band, then Save current investigation.',
-    'Use Export project JSON to keep a copy. Owners can create a one-time invitation for a viewer or editor.'
-  ],'The demo can lose saved work when it is redeployed. Export before leaving. Invitation codes expire after 24 hours and collaborator access lasts 30 days.',
+    'Choose Personalize your workspace to set language and OceanWatch defaults after signing in. Use Export project JSON for a copy. Owners can invite viewers or editors under Manage access.'
+  ],'Guest work can reset on redeploy. Signing in opens a separate collection. Reloading signs you out. Sign in again to retrieve saved work. Invitations expire after 24 hours and access lasts 30 days.',
   'Open Projects',['export','watch','investigate']);
 
 guide('events',work,'Historical events','events el nino el niño before during after historical advisory dates 2019',

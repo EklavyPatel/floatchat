@@ -43,3 +43,8 @@ html[data-theme=dark] #ocean-watch a{color:#83e2d1}
 #ocean-watch .ow-pairs section{display:flex;flex-direction:column;align-items:stretch;margin:0}
 #ocean-watch .ow-pairs section button:last-child{margin-top:auto}
 #ow-content input[type=file]{max-width:100%;height:auto}
+#ocean-watch #ow-account{font-size:14px;font-weight:650;margin-left:auto}
+#ocean-watch .ow-form :is(input,select){margin-inline:0}
+#ocean-watch .ow-form button{margin-bottom:11px}
+#ocean-watch .ow-form label{overflow-wrap:anywhere}
+@media(max-width:560px){#ocean-watch .ow-form label{flex-basis:100%}.ow-bar strong{width:100%}#ocean-watch #ow-account{margin-left:0}}

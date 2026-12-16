@@ -9,6 +9,7 @@ from pydantic import Field
 from sqlalchemy import select,delete,func
 
 from apps.api.monitor import actor
+from apps.api.accounts import uses_cloud, workspace
 from packages.ocean.contracts import Contract
 from db.watch import projects,members,items,screens
 from packages.ocean.contracts import Variable
@@ -50,6 +51,8 @@ def access(con,who,pid,level="viewer"):
 def register(app,db,session,analyses):
     @app.get("/api/v1/projects")
     def listing(request:Request):
+        if uses_cloud(request):
+            return workspace(request,"projects")
         who=actor(request)
         shared=select(members.c.project).where(members.c.member==who,members.c.expires>time())
         with session.connect() as con:
@@ -59,6 +62,8 @@ def register(app,db,session,analyses):
     @app.post("/api/v1/projects")
     def create(request:Request,body:NewProject):
         analyses.rate(request.state.owner)
+        if uses_cloud(request):
+            return workspace(request,"create",title=body.title)
         who=actor(request)
         uid=secrets.token_hex(16)
         with session.begin() as con:
@@ -70,6 +75,8 @@ def register(app,db,session,analyses):
     @app.post("/api/v1/projects/join")
     def join(request:Request,body:Join):
         analyses.rate(request.state.owner)
+        if uses_cloud(request):
+            return workspace(request,"join",token=body.token)
         who=actor(request)
         hashed="invite-"+sha256(body.token.encode()).hexdigest()
         with session.begin() as con:
@@ -85,6 +92,8 @@ def register(app,db,session,analyses):
     @app.post("/api/v1/projects/{pid}/invite")
     def invite(request:Request,pid:str,role:Literal["editor","viewer"]):
         analyses.rate(request.state.owner)
+        if uses_cloud(request):
+            return workspace(request,"invite",id=pid,role=role)
         with session.begin() as con:
             access(con,actor(request),pid,"owner")
             token=secrets.token_hex(32)
@@ -94,6 +103,8 @@ def register(app,db,session,analyses):
 
     @app.delete("/api/v1/projects/{pid}/members")
     def revoke(request:Request,pid:str):
+        if uses_cloud(request):
+            return workspace(request,"revoke",id=pid)
         with session.begin() as con:
             access(con,actor(request),pid,"owner")
             con.execute(delete(members).where(members.c.project==pid))
@@ -101,6 +112,8 @@ def register(app,db,session,analyses):
 
     @app.get("/api/v1/projects/{pid}")
     def detail(request:Request,pid:str):
+        if uses_cloud(request):
+            return workspace(request,"detail",id=pid)
         with session.connect() as con:
             role=access(con,actor(request),pid)
             return dict(role=role,title=con.scalar(select(projects.c.data).where(projects.c.id==pid))["title"],
@@ -110,7 +123,6 @@ def register(app,db,session,analyses):
     @app.post("/api/v1/projects/{pid}")
     def add(request:Request,pid:str,entry:Entry):
         analyses.rate(request.state.owner)
-        who=actor(request)
         payload=entry.model_dump(exclude={"analysis_id"})
         if entry.bookmark is not None:
             b=entry.bookmark
@@ -124,9 +136,24 @@ def register(app,db,session,analyses):
             payload.update(recipe=a["filters"],revision=a["snapshot"]["revision"],counts=a["counts"],doi=a["doi"])
         if not (entry.analysis_id or entry.note or entry.bookmark):
             raise ValueError("Add a note or investigation.")
+        if uses_cloud(request):
+            return workspace(request,"add",id=pid,data=payload)
+        who=actor(request)
         with session.begin() as con:
             access(con,who,pid,"editor")
             if con.scalar(select(func.count()).select_from(items).where(items.c.project==pid))>=100:
                 raise HTTPException(429,"Project entry limit reached.")
             con.execute(items.insert().values(id=secrets.token_hex(16),project=pid,created=time(),data=payload))
         return {"saved":True}
+
+    @app.delete("/api/v1/projects/{pid}")
+    def remove(request:Request,pid:str):
+        analyses.rate(request.state.owner)
+        if uses_cloud(request):
+            return workspace(request,"delete_project",id=pid)
+        with session.begin() as con:
+            access(con,actor(request),pid,"owner")
+            con.execute(delete(items).where(items.c.project==pid))
+            con.execute(delete(members).where(members.c.project==pid))
+            con.execute(delete(projects).where(projects.c.id==pid))
+        return {"removed":True}

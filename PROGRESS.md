@@ -76,3 +76,15 @@ The frontend uses local JavaScript, WebGL globe imagery and SVG charts and overl
 [Open the 33 guides](https://floatchat-ocean.onrender.com/#docs) · [Code release](https://github.com/EklavyPatel/floatchat/commit/54129601bda845ca1568e8af52281662a5280c17)
 
 On 15 December 2026 the hosted app returned ready with archive argo-dc35d4a9f040. In the browser, an oxygen search opened the measurement guide and then Find BGC data. Contextual help, the phone layout and the OceanWatch guide also passed. The offline regression run passed 75 Python tests with 13 optional tests deselected and a NumPy compatibility warning. The JavaScript suites passed 13 tests. Local browser checks covered all articles at 320, 390, 768 and 1440 px using intercepted API responses. The article text is currently in English.
+
+## Guest access and persistent accounts
+
+- [x] Audit identity, guest keys, project permissions, ingestion and deployment credentials.
+- [x] Create private Supabase tables and scoped operations for verified users and the existing archive writer.
+- [x] Keep guest access independent of account storage. Add personal defaults and private projects.
+- [x] Match saved rules to newly published profiles with retry and cooldown protection.
+- [x] Test SQL permissions, restart behavior, worker retries, guest regression and browser navigation.
+- [ ] Publish after checks and verify the hosted app.
+- [ ] Apply the approved migration, verify cloud readiness and confirm private storage with a consenting test user.
+
+See [account operations](docs/ACCOUNTS.md). The SQL suite ran on disposable PostgreSQL with a stub Auth schema. Browser checks used intercepted account responses at 320, 390 and 1440 pixels. A successful simulated login does not establish hosted persistence.

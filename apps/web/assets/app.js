@@ -755,8 +755,9 @@ async function renderSources(gen) {
     const content=make('div','','prose');
     const privacy=make('details','','reading-details');
     privacy.append(make('summary','Where does my data go?'),
-      make('p','The hosted app serves the interface from Vercel. Render queries a temporary SQLite database. The project bundles sample files, and cloud imports store NetCDF files in private Supabase Storage with a PostgreSQL catalog.'),
+      make('p','Render queries a temporary SQLite database. The project bundles sample files, and cloud imports store NetCDF files in private Supabase Storage with a PostgreSQL catalog.'),
       make('p','The conversation is visible in this browser tab. The server saves filters and analysis summaries for session access, which expires after one hour. New analysis clears the current session. Files you download stay on your device.'),
+      make('p','Guest projects and rules use temporary server storage linked to a key in this browser. When you sign in, Supabase stores your preferences, projects, saved conversations, rules and inbox. Invited collaborators can read project entries. Only include a conversation if you want to share it.'),
       make('p','When enabled, the AI provider receives questions and selected context such as filters, evidence or a chart. Voice input can send audio to your browser’s speech service. Avoid entering private information. External services have their own retention policies.'));
     content.append(sourcesGuide(meta),privacy,make('h3','How the readings were checked'),
       make('p','Location, time, pressure and the measured variable must all have quality flag 1 (good). '+

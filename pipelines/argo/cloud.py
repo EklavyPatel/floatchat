@@ -94,6 +94,9 @@ def main():
                 publish(root, current, previous, storage)
             else:
                 storage.activate(current)
+            if os.getenv("GITHUB_ACTIONS") == "true":
+                from .monitor import after_publish
+                after_publish(storage.client, current)
             if "GITHUB_OUTPUT" in os.environ:
                 with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                     print("revision=" + current["revision"], file=output)
