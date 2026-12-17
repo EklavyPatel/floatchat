@@ -106,3 +106,8 @@ The FastAPI API and MCP service share the validated scientific engine in `packag
 - [Milestone checklist](PROGRESS.md)
 
 Data source and redistribution attribution are in the [bundled archive record](data/argo-sample/README.md). The [NASA WorldWind Blue Marble image](https://github.com/NASAWorldWind/WebWorldWind/blob/develop/images/BMNG_world.topo.bathy.200405.3.2048x1024.jpg) is based on Reto Stöckli’s [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/) work for NASA Earth Observatory. The offline land layer is public-domain [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 1:110m land geometry, rounded to three decimal places for display.
+
+Team 404 Atlantis  (Hackfinity27)
+Aashka Kasera - Team lead & Full Stack Android Developer 
+Eklavy Patel - AI agents understanding, AI automations workflow
+Gs Ananya - Deep learning , AI ML 
