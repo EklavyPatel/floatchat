@@ -53,6 +53,7 @@ export function expedition({api,active,track,hasAI}){
   async function load(){
     const seq=++request;
     stop();full=false;rows=[];hit=null;
+    $('dive-companions')?.remove();
     $('dive-live').hidden=true;spinner.hidden=false;
     spinner.textContent='Opening the full depth profile…';
     const p=profiles[picker.selectedIndex];
@@ -63,6 +64,24 @@ export function expedition({api,active,track,hasAI}){
       if(seq!==request)return;
       if(!profile.rows.length)throw Error('No readings passed quality control.');
       hit=profile;
+      const links=$('dive-companions')||document.createElement('div');
+      links.id='dive-companions';
+      links.replaceChildren();
+      $('dive-live').before(links);
+      for(const related of profile.companions||[]){
+        const jump=document.createElement('button');
+        jump.textContent='Open same-cycle BGC profile · '+related.bgc_codes.map(k=>names[k]).join(' / ');
+        jump.onclick=()=>{
+          if(!profiles.some(item=>item.id===related.id)){
+            profiles.push(related);
+            picker.add(new Option(related.time.slice(0,10)+' · '+related.wmo+' / '+related.cycle+' · BGC',related.id));
+          }
+          picker.value=related.id;
+          inspectBand=null;
+          load();
+        };
+        links.append(jump,document.createTextNode(' Separate sampling depths. The original analysis stays unchanged.'));
+      }
       terrain=reference[p.id];
       if(terrain && (Math.abs(terrain.origin[0]+1-p.lat)>.011||Math.abs(terrain.origin[1]+1-p.lon)>.011))terrain=null;
       const sst=terrain?.sst?.date===p.time.slice(0,10)?terrain.sst:null;

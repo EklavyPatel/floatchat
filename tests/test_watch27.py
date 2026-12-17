@@ -184,3 +184,19 @@ def test_arrival_screening_and_corrections(databases):
         last=con.scalar(select(screens.c.data).where(screens.c.profile=="second",screens.c.revision=="test2"))
         assert last["received"].startswith("2024-01-03") and last["arrival"]=="corrected"
         con.rollback()
+
+
+def test_historical_bgc_companion_and_joint_coverage(tmp_path):
+    import gzip
+    from pipelines.argo.sync import select_bgc
+    idx=tmp_path/"synthetic.gz"
+    with gzip.open(idx,"wt") as f:
+        f.write("file,date,latitude,longitude,parameters,parameter_data_mode,date_update\n")
+        for i,year,mode in [(1,2009,"DDD"),(2,2024,"DDD"),(3,2025,"DDR"),(4,2026,"RRR")]:
+            f.write(f"aoml/590439{i}/profiles/SD590439{i}_010.nc,{year}0101000000,-39,-153,PRES DOXY PH_IN_SITU_TOTAL,{mode},20260101000000\n")
+    def pick(known):
+        return select_bgc(idx,"https://example.invalid",2021,"20260201000000",
+                          cycles={("5904391",10,"A")},known=known,limit=2)
+    rows=pick({})
+    assert [r["time"][:4] for r in rows]==["2009","2024"]
+    assert [r["time"][:4] for r in pick({r["path"]:r["update"] for r in rows})]==["2025"]

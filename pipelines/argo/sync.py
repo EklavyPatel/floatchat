@@ -88,8 +88,12 @@ def select_core(index, base, since, cutoff, *, baseline=False):
     return list(unique.values())
 
 
-def select_bgc(index,base,since,cutoff):
-    """Stream the synthetic-profile index. Retain at most one candidate per study window."""
+def select_bgc(index,base,since,cutoff,*,cycles=None,known=None,limit=12):
+    """Prefer same-cycle companions, then distribute adjusted chemistry across regions and years."""
+    expanded=cycles is not None
+    known=known or {}
+    matched={}
+    eligible=False
     from packages.ocean.contracts import BGC
     best={}
     with gzip.open(index,"rt",encoding="ascii",errors="replace") as stream:
@@ -98,7 +102,7 @@ def select_bgc(index,base,since,cutoff):
             update=row.get("date_update") or ""
             path=row.get("file") or ""
             if not (len(stamp)==len(update)==14 and stamp.isdigit() and update.isdigit()
-                    and str(since)<=stamp<=cutoff and update<=cutoff and p.INDEX_PATH.fullmatch(path)
+                    and (str(since) if not expanded else "1997")<=stamp<=cutoff and update<=cutoff and p.INDEX_PATH.fullmatch(path)
                     and Path(path).name.startswith(("SR","SD"))):
                 continue
             params=(row.get("parameters") or "").split()
@@ -109,14 +113,60 @@ def select_bgc(index,base,since,cutoff):
                 x,y=float(row["longitude"]),float(row["latitude"])
             except (KeyError,TypeError,ValueError):
                 continue
+            filename=Path(path).stem
+            cycle=filename.split("_")[-1]
+            ident=(path.split("/")[1],int(cycle.rstrip("D")),"D" if cycle.endswith("D") else "A")
+            fields={k for k,m in zip(params,modes) if k in BGC and m in "AD"}
             for name,(w,s,e,n) in REGIONS.items():
-                if w<=x<=e and s<=y<=n:
-                    rank=(stamp,update,path)
-                    if name not in best or rank>best[name][0]:
-                        best[name]=(rank,dict(path="dac/"+path,url=base+"/dac/"+path,
-                                              region=name,update=update,time=stamp))
+                if not (w<=x<=e and s<=y<=n):
+                    continue
+                eligible=True
+                rel="dac/"+path
+                if rel in known and known[rel]>=update:
                     break
-    return [best[k][1] for k in sorted(best)]
+                source=dict(path=rel,url=base+"/"+rel,region=name,update=update,time=stamp)
+                if not expanded:
+                    key=name
+                    rank=(stamp,update,path)
+                else:
+                    oxy="DOXY" in fields
+                    ph="PH_IN_SITU_TOTAL" in fields
+                    rank=(ph and oxy,ph,oxy,len(fields),filename.startswith("SD"),stamp,update,path)
+                    if ident in cycles:
+                        if ident not in matched or rank>matched[ident][0]:
+                            matched[ident]=(rank,source)
+                        break
+                    if stamp<"20120101":
+                        break
+                    key=(name,stamp[:4])
+                if key not in best or rank>best[key][0]:
+                    best[key]=(rank,source)
+                break
+    if not expanded:
+        return [best[k][1] for k in sorted(best)]
+    if not eligible:
+        raise ValueError("No eligible regional BGC files")
+    # Reserve part of each batch for backfill, including early cycles.
+    picked=sorted(matched.values(),reverse=True,key=lambda pair:pair[0])[:max(1,limit//2)]
+    regional=sorted(best.values(),key=lambda pair:pair[0],reverse=True)
+    used=set()
+    while regional and len(picked)<limit:
+        seen=set()
+        remaining=[]
+        for pair in regional:
+            source=pair[1]
+            if source["region"] in seen or source["path"].split("/")[2] in used:
+                remaining.append(pair)
+                continue
+            seen.add(source["region"])
+            used.add(source["path"].split("/")[2])
+            picked.append(pair)
+            if len(picked)>=limit:
+                break
+        if not seen:
+            break
+        regional=remaining
+    return [source for _,source in picked[:limit]]
 
 
 def preserved(root, active):
@@ -158,19 +208,21 @@ def update(root, since):
                        files[s["path"]][1].get("index_update", "") < s["update"]]
             limit=max(1,min(80,int(os.getenv("ARGO_BATCH_LIMIT","60"))))
             changes=sorted(changes,key=lambda s:s["time"],reverse=True)[:limit]
-            bgc_limit=max(0,min(len(REGIONS),int(os.getenv("ARGO_BGC_LIMIT","0"))))
+            bgc_limit=max(0,min(16,int(os.getenv("ARGO_BGC_LIMIT","0")),400-len(files)-sum(c["path"] not in files for c in changes)))
             if bgc_limit:
                 index.unlink(missing_ok=True)
                 p.download(f"{index_root}/argo_synthetic-profile_index.txt.gz",index,p.MAX_INDEX)
-                candidates=select_bgc(index,base,since,cutoff)
-                if not candidates:
-                    raise ValueError("No eligible regional BGC files")
-                additions=[s for s in candidates if s["path"] not in files or
-                           files[s["path"]][1].get("index_update","")<s["update"]]
-                # Prefer windows without a previous scheduled sample when capacity is tight.
-                latest={name:max((s.get("time","") for _,s in files.values() if s.get("region")==name),
-                                 default="") for name in REGIONS}
-                changes.extend(sorted(additions,key=lambda s:latest[s["region"]])[:bgc_limit])
+                db=p.engine(write=True)
+                try:
+                    with db.connect() as con:
+                        cycles={(r["wmo"],r["cycle"],r["direction"]) for r in p.records(con,active["revision"])
+                                if r["product"]=="core"}
+                finally:
+                    db.dispose()
+                known={name:info.get("index_update") or info.get("update","") for name,(_,info) in files.items()}
+                additions=select_bgc(index,base,since,cutoff,cycles=cycles,known=known,limit=bgc_limit)
+                changes.extend(additions)
+                print(f"Selected {len(additions)} adjusted BGC candidates including historical coverage")
             if not changes and pinned==len(files):
                 return active
             new = p.fetch(root, changes)

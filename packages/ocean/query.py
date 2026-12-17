@@ -194,6 +194,15 @@ def profile(db, uid, variable=None, qc="strict", revision=None):
         if not (ps:=store.records(con,m["revision"],ids=[uid])):
             raise KeyError("Profile is unavailable in this snapshot.")
         p=compact_profile(ps[0])
+        companions=[]
+        if p["product"]=="core" and valid_location(p):
+            for other in store.records(con,m["revision"],wmo=p["wmo"]):
+                if (other["product"]=="synthetic" and other["cycle"]==p["cycle"]
+                        and other["direction"]==p["direction"] and valid_location(other)):
+                    codes=sorted({o["variable"] for _,o in store.readings(con,m["revision"],[other["id"]])
+                                  if o["variable"] in BGC and select_value(other,o,qc)[0]})
+                    if codes:
+                        companions.append(dict(compact_profile(other),bgc_codes=codes))
         rows=[]
         excluded=Counter()
         for _,o in store.readings(con,m["revision"],[uid],variable):
@@ -203,7 +212,7 @@ def profile(db, uid, variable=None, qc="strict", revision=None):
             else:
                 excluded[reason]+=1
     rows.sort(key=lambda r:(r["variable"],r["depth_m"]))
-    return dict(profile=p,rows=rows,excluded=dict(excluded),snapshot=public_manifest(m),
+    return dict(profile=p,companions=companions,rows=rows,excluded=dict(excluded),snapshot=public_manifest(m),
                 source=next((s for s in m["sources"] if s["path"]==p["source_file"]),None),
                 variables=sorted({r["variable"] for r in rows}),
                 sampling_range=[min(r["depth_m"] for r in rows),max(r["depth_m"] for r in rows)] if rows else [])

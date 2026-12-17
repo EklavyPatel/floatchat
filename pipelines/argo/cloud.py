@@ -84,7 +84,7 @@ def main():
         if args.action == "sync":
             os.environ.setdefault("ARGO_PILOT","1")
             os.environ.setdefault("ARGO_GLOBAL","1")
-            os.environ.setdefault("ARGO_BGC_LIMIT","3")
+            os.environ.setdefault("ARGO_BGC_LIMIT","12")
             started=p.now()
             current = sync.update(root, 2021)
             current["cloud_check"]={"state":"ok","started":started,"last_success":p.now(),
