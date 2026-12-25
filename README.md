@@ -38,6 +38,10 @@ Open **http://127.0.0.1:8050**. `make demo` migrates SQLite, imports the bundled
 
 The pilot step includes pinned BGC profiles for offline use. Open **Search** or press **Ctrl+K** and try `pH South Pacific`. If the active float has no usable readings for a parameter, search across the archive and open a match. Running only `make demo` on an empty database starts with the smaller core archive.
 
+floatchat-ocean.onrender.com/#start
+<img width="422" height="46" alt="image" src="https://github.com/user-attachments/assets/6c61065e-36cc-406a-b706-e1d27dfc6f2b" />
+
+
 ### Use the globe and depth slices
 
 - Drag **3D Globe** to rotate. Pinch, use **+ / −** or hold **Ctrl** while scrolling to zoom. Use **Show whole Earth** for the global view and **Reset map extent** for the Indian Ocean. The **2D Map** is available as a coastline reference or as a fallback if WebGL is unavailable.
